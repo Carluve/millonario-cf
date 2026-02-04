@@ -115,10 +115,10 @@ app.get('/api/question', async (c) => {
   }
 });
 
-// API: Ask AI (Sabadell Sage) with Monetization + AI Gateway
+// API: Ask AI (Sabadell Sage) with Monetization + AI Gateway + Context
 app.post('/api/ask-ai', async (c) => {
   const body = await c.req.json();
-  const { question, lang, email, plan = 'free' } = body;
+  const { question, lang, email, plan = 'free', questionContext = '', chatHistory = [] } = body;
 
   if (!question || !lang) {
     return c.json({ error: 'Missing question or lang' }, 400);
@@ -136,34 +136,60 @@ app.post('/api/ask-ai', async (c) => {
 
   try {
     // Get context from KV first
-    let context = await c.env.KNOWLEDGE.get(`context_${lang}`);
-    if (!context) {
-      context = 'Financial education context about banking, savings, and investments.';
+    let knowledgeContext = await c.env.KNOWLEDGE.get(`context_${lang}`);
+    if (!knowledgeContext) {
+      knowledgeContext = 'Financial education context about banking, savings, and investments.';
     }
 
-    // Build prompt for Llama-3 via AI Gateway
-    const systemPrompt = `You are Sabadell Sage, a friendly financial education AI assistant for children and seniors. 
-Explain financial concepts in simple, easy-to-understand language.
-Context: ${context}
-Answer in ${lang === 'es' ? 'Spanish' : lang === 'ca' ? 'Catalan' : 'English'}.
-Keep response under 150 words.`;
+    // Build comprehensive system prompt
+    const languageMap = { es: 'Spanish', en: 'English', ca: 'Catalan' };
+    const targetLanguage = languageMap[lang] || 'Spanish';
+    
+    const systemPrompt = `You are Sabadell Sage, a friendly and knowledgeable financial education AI assistant. 
+Your role is to help users understand financial concepts in simple, easy-to-understand language suitable for children, teenagers, and seniors.
 
-    // Use AI Gateway (sabadell-demo) for rate limiting & caching
-    const response = await c.env.AI.run('@cf/meta/llama-3-8b-instruct', {
-      messages: [
-        {
-          role: 'system',
-          content: systemPrompt
-        },
-        {
-          role: 'user',
-          content: question
-        }
-      ]
+IMPORTANT GUIDELINES:
+- Always respond in ${targetLanguage}
+- Keep responses concise (under 150 words)
+- Use simple analogies and examples
+- Be encouraging and supportive
+- If the user asks about a quiz question, help them understand the concept without directly giving the answer
+- Focus on educational value
+
+KNOWLEDGE BASE:
+${knowledgeContext}
+
+${questionContext ? `CURRENT QUIZ CONTEXT:\n${questionContext}\n\nThe user may be asking for help understanding this question. Guide them to learn the concept.` : ''}`;
+
+    // Build messages array with chat history for context continuity
+    const messages = [
+      { role: 'system', content: systemPrompt }
+    ];
+
+    // Add recent chat history (last 3 exchanges max)
+    if (chatHistory && chatHistory.length > 0) {
+      const recentHistory = chatHistory.slice(-6);
+      recentHistory.forEach(msg => {
+        messages.push({
+          role: msg.role === 'assistant' ? 'assistant' : 'user',
+          content: msg.content
+        });
+      });
+    }
+
+    // Add current question
+    messages.push({ role: 'user', content: question });
+
+    // Call Workers AI with AI Gateway integration
+    // The AI binding automatically routes through AI Gateway when configured
+    const response = await c.env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
+      messages: messages,
+      max_tokens: 300,
+      temperature: 0.7
     });
 
     // Extract the text response
-    const answer = response.result?.response || 'No response generated';
+    const answer = response.response || 'No response generated';
 
     // Log usage to analytics (for paid users)
     if (email && plan !== 'free') {
@@ -176,12 +202,18 @@ Keep response under 150 words.`;
       answer: answer,
       confidence: 'high',
       plan: plan,
-      ai_gateway: 'sabadell-demo'
+      model: 'llama-3.1-8b-instruct',
+      ai_gateway: c.env.AI_GATEWAY_ID || 'default'
     });
   } catch (error) {
     console.error('AI Error:', error);
+    const errorMessages = {
+      es: 'Lo siento, no pude procesar tu pregunta. Intenta preguntar sobre banca, ahorro o inversiones.',
+      en: 'Sorry, I could not process your question. Try asking about banking, savings, or investments.',
+      ca: 'Ho sento, no he pogut processar la teva pregunta. Prova a preguntar sobre banca, estalvi o inversions.'
+    };
     return c.json({
-      answer: 'Sorry, I could not process your question. Try asking about banking, savings, or investments.',
+      answer: errorMessages[lang] || errorMessages.es,
       error: true
     }, 500);
   }
