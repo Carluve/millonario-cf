@@ -48,7 +48,7 @@ export const getHomePage = (lang: string = 'es') => {
     <div class="container">
         <div class="home-content">
             <div class="logo-container">
-                <img src="/logo.png" alt="Sabadell" class="logo pulse">
+                <img src="/logo.svg" alt="Sabadell" class="logo pulse">
             </div>
             
             <h1 class="title glow">${t.title}</h1>
@@ -62,6 +62,18 @@ export const getHomePage = (lang: string = 'es') => {
             </div>
         </div>
     </div>
+
+    <!-- Made with love footer -->
+    <footer class="cloudflare-footer">
+        <span>Made with</span>
+        <svg class="heart-icon" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+        <span>by</span>
+        <svg class="cloudflare-logo" viewBox="0 0 100 40" fill="currentColor">
+            <path d="M67.5 25.5c-.3 0-.5-.1-.7-.2l-1.1-.7c-.3-.2-.4-.5-.4-.8 0-.2.1-.4.2-.6l4.1-6.4c.2-.3.5-.5.9-.5h2.3c.3 0 .5.1.7.3.2.2.3.4.3.7 0 .1 0 .3-.1.4l-4.1 6.4c-.2.3-.5.5-.9.5h-1.2v-.1zm-5.1 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v8.8c0 .5-.4.9-.9.9h-2zm-7.8 0c-.5 0-.9-.4-.9-.9v-5.4l-2.6 5.8c-.1.3-.5.5-.8.5h-.8c-.4 0-.7-.2-.8-.5l-2.6-5.8v5.4c0 .5-.4.9-.9.9h-1.8c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2.6c.4 0 .7.2.8.5l2.3 5.1 2.3-5.1c.1-.3.5-.5.8-.5h2.6c.5 0 .9.4.9.9v8.8c0 .5-.4.9-.9.9h-1.9v-.1zm26.8 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v8.8c0 .5-.4.9-.9.9h-2zm-49.9 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h6.8c.5 0 .9.4.9.9v1.3c0 .5-.4.9-.9.9h-4v1.3h3.5c.5 0 .9.4.9.9v1.3c0 .5-.4.9-.9.9h-3.5v1.3h4c.5 0 .9.4.9.9v1.3c0 .5-.4.9-.9.9h-6.8v-.3zm-9.6 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v3.3h3.3v-3.3c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v8.8c0 .5-.4.9-.9.9h-2c-.5 0-.9-.4-.9-.9v-3h-3.3v3c0 .5-.4.9-.9.9h-2zm-8.5 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v7h3.6c.5 0 .9.4.9.9v1c0 .5-.4.9-.9.9h-6.5v-.1z"/>
+        </svg>
+    </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/htmx.org"></script>
 </body>
@@ -366,6 +378,18 @@ export const getGamePage = (lang: string = 'es') => {
         // Load first question
         loadQuestion();
     </script>
+
+    <!-- Made with love footer -->
+    <footer class="cloudflare-footer">
+        <span>Made with</span>
+        <svg class="heart-icon" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+        <span>by</span>
+        <svg class="cloudflare-logo" viewBox="0 0 100 40" fill="currentColor">
+            <path d="M67.5 25.5c-.3 0-.5-.1-.7-.2l-1.1-.7c-.3-.2-.4-.5-.4-.8 0-.2.1-.4.2-.6l4.1-6.4c.2-.3.5-.5.9-.5h2.3c.3 0 .5.1.7.3.2.2.3.4.3.7 0 .1 0 .3-.1.4l-4.1 6.4c-.2.3-.5.5-.9.5h-1.2v-.1zm-5.1 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v8.8c0 .5-.4.9-.9.9h-2zm-7.8 0c-.5 0-.9-.4-.9-.9v-5.4l-2.6 5.8c-.1.3-.5.5-.8.5h-.8c-.4 0-.7-.2-.8-.5l-2.6-5.8v5.4c0 .5-.4.9-.9.9h-1.8c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2.6c.4 0 .7.2.8.5l2.3 5.1 2.3-5.1c.1-.3.5-.5.8-.5h2.6c.5 0 .9.4.9.9v8.8c0 .5-.4.9-.9.9h-1.9v-.1zm26.8 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v8.8c0 .5-.4.9-.9.9h-2zm-49.9 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h6.8c.5 0 .9.4.9.9v1.3c0 .5-.4.9-.9.9h-4v1.3h3.5c.5 0 .9.4.9.9v1.3c0 .5-.4.9-.9.9h-3.5v1.3h4c.5 0 .9.4.9.9v1.3c0 .5-.4.9-.9.9h-6.8v-.3zm-9.6 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v3.3h3.3v-3.3c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v8.8c0 .5-.4.9-.9.9h-2c-.5 0-.9-.4-.9-.9v-3h-3.3v3c0 .5-.4.9-.9.9h-2zm-8.5 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v7h3.6c.5 0 .9.4.9.9v1c0 .5-.4.9-.9.9h-6.5v-.1z"/>
+        </svg>
+    </footer>
 </body>
 </html>`;
 };
@@ -395,6 +419,7 @@ export const getInstructionsPage = (lang: string = 'es') => {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${t.title}</title>
     <link rel="stylesheet" href="/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;700&display=swap" rel="stylesheet">
 </head>
 <body>
     <div class="stars"></div>
@@ -402,9 +427,21 @@ export const getInstructionsPage = (lang: string = 'es') => {
         <div class="panel">
             <h1>${t.title}</h1>
             <p>${t.text}</p>
-            <a href="/" class="hex-btn btn-primary">← Atrás</a>
+            <a href="/?lang=${lang}" class="hex-btn btn-primary">← ${lang === 'es' ? 'Atrás' : lang === 'ca' ? 'Enrere' : 'Back'}</a>
         </div>
     </div>
+    
+    <!-- Made with love footer -->
+    <footer class="cloudflare-footer">
+        <span>Made with</span>
+        <svg class="heart-icon" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+        <span>by</span>
+        <svg class="cloudflare-logo" viewBox="0 0 100 40" fill="currentColor">
+            <path d="M67.5 25.5c-.3 0-.5-.1-.7-.2l-1.1-.7c-.3-.2-.4-.5-.4-.8 0-.2.1-.4.2-.6l4.1-6.4c.2-.3.5-.5.9-.5h2.3c.3 0 .5.1.7.3.2.2.3.4.3.7 0 .1 0 .3-.1.4l-4.1 6.4c-.2.3-.5.5-.9.5h-1.2v-.1zm-5.1 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v8.8c0 .5-.4.9-.9.9h-2zm-7.8 0c-.5 0-.9-.4-.9-.9v-5.4l-2.6 5.8c-.1.3-.5.5-.8.5h-.8c-.4 0-.7-.2-.8-.5l-2.6-5.8v5.4c0 .5-.4.9-.9.9h-1.8c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2.6c.4 0 .7.2.8.5l2.3 5.1 2.3-5.1c.1-.3.5-.5.8-.5h2.6c.5 0 .9.4.9.9v8.8c0 .5-.4.9-.9.9h-1.9v-.1zm26.8 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v8.8c0 .5-.4.9-.9.9h-2zm-49.9 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h6.8c.5 0 .9.4.9.9v1.3c0 .5-.4.9-.9.9h-4v1.3h3.5c.5 0 .9.4.9.9v1.3c0 .5-.4.9-.9.9h-3.5v1.3h4c.5 0 .9.4.9.9v1.3c0 .5-.4.9-.9.9h-6.8v-.3zm-9.6 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v3.3h3.3v-3.3c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v8.8c0 .5-.4.9-.9.9h-2c-.5 0-.9-.4-.9-.9v-3h-3.3v3c0 .5-.4.9-.9.9h-2zm-8.5 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v7h3.6c.5 0 .9.4.9.9v1c0 .5-.4.9-.9.9h-6.5v-.1z"/>
+        </svg>
+    </footer>
 </body>
 </html>`;
 };
@@ -447,9 +484,22 @@ graph TD
     class CF,Worker,AI cloudflare;
     class D1,KV db;
             </div>
-            <a href="/" class="hex-btn btn-primary">← Atrás</a>
+            <a href="/?lang=${lang}" class="hex-btn btn-primary">← ${lang === 'es' ? 'Atrás' : lang === 'ca' ? 'Enrere' : 'Back'}</a>
         </div>
     </div>
+    
+    <!-- Made with love footer -->
+    <footer class="cloudflare-footer">
+        <span>Made with</span>
+        <svg class="heart-icon" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+        <span>by</span>
+        <svg class="cloudflare-logo" viewBox="0 0 100 40" fill="currentColor">
+            <path d="M67.5 25.5c-.3 0-.5-.1-.7-.2l-1.1-.7c-.3-.2-.4-.5-.4-.8 0-.2.1-.4.2-.6l4.1-6.4c.2-.3.5-.5.9-.5h2.3c.3 0 .5.1.7.3.2.2.3.4.3.7 0 .1 0 .3-.1.4l-4.1 6.4c-.2.3-.5.5-.9.5h-1.2v-.1zm-5.1 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v8.8c0 .5-.4.9-.9.9h-2zm-7.8 0c-.5 0-.9-.4-.9-.9v-5.4l-2.6 5.8c-.1.3-.5.5-.8.5h-.8c-.4 0-.7-.2-.8-.5l-2.6-5.8v5.4c0 .5-.4.9-.9.9h-1.8c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2.6c.4 0 .7.2.8.5l2.3 5.1 2.3-5.1c.1-.3.5-.5.8-.5h2.6c.5 0 .9.4.9.9v8.8c0 .5-.4.9-.9.9h-1.9v-.1zm26.8 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v8.8c0 .5-.4.9-.9.9h-2zm-49.9 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h6.8c.5 0 .9.4.9.9v1.3c0 .5-.4.9-.9.9h-4v1.3h3.5c.5 0 .9.4.9.9v1.3c0 .5-.4.9-.9.9h-3.5v1.3h4c.5 0 .9.4.9.9v1.3c0 .5-.4.9-.9.9h-6.8v-.3zm-9.6 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v3.3h3.3v-3.3c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v8.8c0 .5-.4.9-.9.9h-2c-.5 0-.9-.4-.9-.9v-3h-3.3v3c0 .5-.4.9-.9.9h-2zm-8.5 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v7h3.6c.5 0 .9.4.9.9v1c0 .5-.4.9-.9.9h-6.5v-.1z"/>
+        </svg>
+    </footer>
+    
     <script>
         mermaid.initialize({ startOnLoad: true, theme: 'dark' });
         mermaid.contentLoaded();

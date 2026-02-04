@@ -15,7 +15,7 @@ const app = new Hono<{ Bindings: Env }>();
 // Serve static assets (CSS, images)
 app.use('/public/*', serveStatic({ root: '.' }));
 app.use('/styles.css', serveStatic({ path: './public/styles.css' }));
-app.use('/logo.png', serveStatic({ path: './public/logo.png' }));
+app.use('/logo.svg', serveStatic({ path: './public/logo.svg' }));
 app.use('/fondo_1.png', serveStatic({ path: './fondo_1.png' }));
 
 // Home page
@@ -42,15 +42,18 @@ app.get('/credits', (c) => {
   const creditsContent = {
     es: {
       title: 'Créditos',
-      text: '<p><strong>Sabadell Fin-Quest</strong> - Juego Educativo</p><p>Desarrollado con Cloudflare Workers, D1, KV, Workers AI y Hono.js</p><p>Diseño: Corporate Retro-Futurism</p>'
+      text: '<p><strong>Sabadell Fin-Quest</strong> - Juego Educativo</p><p>Desarrollado con Cloudflare Workers, D1, KV, Workers AI y Hono.js</p><p>Diseño: Corporate Retro-Futurism</p>',
+      back: 'Atrás'
     },
     en: {
       title: 'Credits',
-      text: '<p><strong>Sabadell Fin-Quest</strong> - Educational Game</p><p>Built with Cloudflare Workers, D1, KV, Workers AI, and Hono.js</p><p>Design: Corporate Retro-Futurism</p>'
+      text: '<p><strong>Sabadell Fin-Quest</strong> - Educational Game</p><p>Built with Cloudflare Workers, D1, KV, Workers AI, and Hono.js</p><p>Design: Corporate Retro-Futurism</p>',
+      back: 'Back'
     },
     ca: {
       title: 'Crèdits',
-      text: '<p><strong>Sabadell Fin-Quest</strong> - Joc Educatiu</p><p>Desenvolupat amb Cloudflare Workers, D1, KV, Workers AI i Hono.js</p><p>Disseny: Corporate Retro-Futurism</p>'
+      text: '<p><strong>Sabadell Fin-Quest</strong> - Joc Educatiu</p><p>Desenvolupat amb Cloudflare Workers, D1, KV, Workers AI i Hono.js</p><p>Disseny: Corporate Retro-Futurism</p>',
+      back: 'Enrere'
     }
   };
 
@@ -63,6 +66,7 @@ app.get('/credits', (c) => {
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <title>${content.title}</title>
       <link rel="stylesheet" href="/styles.css">
+      <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;700&display=swap" rel="stylesheet">
     </head>
     <body>
       <div class="stars"></div>
@@ -70,9 +74,21 @@ app.get('/credits', (c) => {
         <div class="panel">
           <h1>${content.title}</h1>
           ${content.text}
-          <a href="/" class="hex-btn btn-primary">← Atrás</a>
+          <a href="/?lang=${lang}" class="hex-btn btn-primary">← ${content.back}</a>
         </div>
       </div>
+      
+      <!-- Made with love footer -->
+      <footer class="cloudflare-footer">
+        <span>Made with</span>
+        <svg class="heart-icon" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+        <span>by</span>
+        <svg class="cloudflare-logo" viewBox="0 0 100 40" fill="currentColor">
+          <path d="M67.5 25.5c-.3 0-.5-.1-.7-.2l-1.1-.7c-.3-.2-.4-.5-.4-.8 0-.2.1-.4.2-.6l4.1-6.4c.2-.3.5-.5.9-.5h2.3c.3 0 .5.1.7.3.2.2.3.4.3.7 0 .1 0 .3-.1.4l-4.1 6.4c-.2.3-.5.5-.9.5h-1.2v-.1zm-5.1 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v8.8c0 .5-.4.9-.9.9h-2zm-7.8 0c-.5 0-.9-.4-.9-.9v-5.4l-2.6 5.8c-.1.3-.5.5-.8.5h-.8c-.4 0-.7-.2-.8-.5l-2.6-5.8v5.4c0 .5-.4.9-.9.9h-1.8c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2.6c.4 0 .7.2.8.5l2.3 5.1 2.3-5.1c.1-.3.5-.5.8-.5h2.6c.5 0 .9.4.9.9v8.8c0 .5-.4.9-.9.9h-1.9v-.1zm26.8 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v8.8c0 .5-.4.9-.9.9h-2zm-49.9 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h6.8c.5 0 .9.4.9.9v1.3c0 .5-.4.9-.9.9h-4v1.3h3.5c.5 0 .9.4.9.9v1.3c0 .5-.4.9-.9.9h-3.5v1.3h4c.5 0 .9.4.9.9v1.3c0 .5-.4.9-.9.9h-6.8v-.3zm-9.6 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v3.3h3.3v-3.3c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v8.8c0 .5-.4.9-.9.9h-2c-.5 0-.9-.4-.9-.9v-3h-3.3v3c0 .5-.4.9-.9.9h-2zm-8.5 0c-.5 0-.9-.4-.9-.9v-8.8c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v7h3.6c.5 0 .9.4.9.9v1c0 .5-.4.9-.9.9h-6.5v-.1z"/>
+        </svg>
+      </footer>
     </body>
     </html>
   `;

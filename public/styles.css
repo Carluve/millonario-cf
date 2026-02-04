@@ -12,6 +12,7 @@
     --dark-bg: #0a0e27;
     --glass-dark: rgba(15, 20, 45, 0.7);
     --glass-light: rgba(100, 150, 200, 0.1);
+    --cloudflare-orange: #f38020;
 }
 
 body {
@@ -24,6 +25,49 @@ body {
     overflow-x: hidden;
     position: relative;
     min-height: 100vh;
+    padding-bottom: 60px;
+}
+
+/* Cloudflare Footer */
+.cloudflare-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 20px;
+    background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.8));
+    backdrop-filter: blur(10px);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 0.9rem;
+    color: rgba(232, 232, 232, 0.7);
+    z-index: 100;
+}
+
+.cloudflare-footer .heart-icon {
+    width: 18px;
+    height: 18px;
+    color: #ff4757;
+    animation: heartbeat 1.5s ease-in-out infinite;
+}
+
+@keyframes heartbeat {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+}
+
+.cloudflare-footer .cloudflare-logo {
+    width: 90px;
+    height: 36px;
+    color: var(--cloudflare-orange);
+    margin-left: 4px;
+}
+
+.cloudflare-footer span {
+    opacity: 0.8;
 }
 
 /* Animated Stars Background */
