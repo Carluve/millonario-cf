@@ -8,19 +8,16 @@ routes = [
   { pattern = "sabadell-finance-demo.cloudflare.app", zone_name = "cloudflare.app" }
 ]
 
-[build]
-command = "npm run build"
-
 [[d1_databases]]
 binding = "DB"
 database_name = "sabadell-quiz"
-database_id = "your-db-id"
+database_id = "7afb1548-66e6-4ef9-83ea-fa832ab0b086"
 
 [[kv_namespaces]]
 binding = "KNOWLEDGE"
-id = "your-kv-id"
+id = "c7fd0ae180c0485f8827ae060acd6ed7"
 
-[[ai]]
+[ai]
 binding = "AI"
 
 # AI Gateway integration
