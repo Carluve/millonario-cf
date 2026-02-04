@@ -1,0 +1,35 @@
+name = "sabadell-fin-quest"
+main = "src/index.ts"
+compatibility_date = "2026-02-03"
+compatibility_flags = ["nodejs_compat"]
+
+[env.production]
+routes = [
+  { pattern = "sabadell-finance-demo.cloudflare.app", zone_name = "cloudflare.app" }
+]
+
+[build]
+command = "npm run build"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sabadell-quiz"
+database_id = "your-db-id"
+
+[[kv_namespaces]]
+binding = "KNOWLEDGE"
+id = "your-kv-id"
+
+[[ai]]
+binding = "AI"
+
+# AI Gateway integration
+[env.production.triggers.ai]
+binding = "AI_GATEWAY"
+
+# Environment variables
+[env.production.vars]
+AI_GATEWAY_ID = "sabadell-demo"
+
+[assets]
+directory = "public"
