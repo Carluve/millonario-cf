@@ -41,7 +41,7 @@ export const getHomePage = (lang: string = 'es') => {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${t.title}</title>
     <link rel="stylesheet" href="/styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Raleway:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body>
@@ -119,7 +119,7 @@ export const getGamePage = (lang: string = 'es') => {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>¿Quién quiere ser Millonario?</title>
     <link rel="stylesheet" href="/styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Raleway:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 </head>
 <body>
     <div class="bg-overlay"></div>
@@ -611,7 +611,7 @@ export const getInstructionsPage = (lang: string = 'es') => {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${t.title}</title>
     <link rel="stylesheet" href="/styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Raleway:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 </head>
 <body>
     <div class="bg-overlay"></div>
@@ -644,7 +644,7 @@ export const getArchitecturePage = (lang: string = 'es') => {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Arquitectura</title>
     <link rel="stylesheet" href="/styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Raleway:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 </head>
 <body>

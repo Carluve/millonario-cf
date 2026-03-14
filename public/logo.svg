@@ -1,30 +1,68 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 80">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 96" shape-rendering="crispEdges">
   <defs>
-    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#FFD700;stop-opacity:1" />
-      <stop offset="50%" style="stop-color:#FFA500;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#FF8C00;stop-opacity:1" />
-    </linearGradient>
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#1a0533;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#0a0118;stop-opacity:1" />
-    </linearGradient>
-    <filter id="glow">
-      <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
-      <feMerge>
-        <feMergeNode in="coloredBlur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
+    <filter id="pglow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="2.5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
+
   <!-- Background -->
-  <rect width="360" height="80" rx="10" fill="url(#bgGrad)" opacity="0.9"/>
-  <!-- Gold border -->
-  <rect width="360" height="80" rx="10" fill="none" stroke="url(#goldGrad)" stroke-width="2" opacity="0.8"/>
-  <!-- Question mark circle -->
-  <circle cx="40" cy="40" r="32" fill="url(#goldGrad)" filter="url(#glow)"/>
-  <text x="40" y="52" font-family="Georgia, serif" font-size="38" font-weight="bold" fill="#1a0533" text-anchor="middle">?</text>
-  <!-- Title text -->
-  <text x="210" y="30" font-family="Georgia, 'Times New Roman', serif" font-size="16" font-weight="bold" fill="url(#goldGrad)" text-anchor="middle" filter="url(#glow)">&#xBF;QUI&#xC9;N QUIERE SER</text>
-  <text x="210" y="60" font-family="Georgia, 'Times New Roman', serif" font-size="22" font-weight="bold" fill="url(#goldGrad)" text-anchor="middle" filter="url(#glow)">MILLONARIO?</text>
+  <rect width="320" height="96" fill="#0a0a2e"/>
+
+  <!-- Pixel border: outer dark -->
+  <rect x="0"   y="0"  width="320" height="4"  fill="#cc8800"/>
+  <rect x="0"   y="92" width="320" height="4"  fill="#cc8800"/>
+  <rect x="0"   y="0"  width="4"   height="96" fill="#cc8800"/>
+  <rect x="316" y="0"  width="4"   height="96" fill="#cc8800"/>
+  <!-- Pixel border: inner bright -->
+  <rect x="6"   y="6"  width="308" height="2"  fill="#ffd700"/>
+  <rect x="6"   y="88" width="308" height="2"  fill="#ffd700"/>
+  <rect x="6"   y="6"  width="2"   height="84" fill="#ffd700"/>
+  <rect x="312" y="6"  width="2"   height="84" fill="#ffd700"/>
+
+  <!-- Pixel art question mark (each square = 6x6) -->
+  <!-- Top arc: 3 blocks wide centered at x=44 -->
+  <rect x="32" y="14" width="6"  height="6" fill="#ffd700" filter="url(#pglow)"/>
+  <rect x="38" y="14" width="6"  height="6" fill="#ffd700" filter="url(#pglow)"/>
+  <rect x="44" y="14" width="6"  height="6" fill="#ffd700" filter="url(#pglow)"/>
+  <rect x="50" y="14" width="6"  height="6" fill="#ffd700" filter="url(#pglow)"/>
+  <!-- Right side going down -->
+  <rect x="56" y="20" width="6"  height="6" fill="#ffd700"/>
+  <rect x="56" y="26" width="6"  height="6" fill="#ffd700"/>
+  <!-- Curve back left -->
+  <rect x="50" y="32" width="6"  height="6" fill="#ffd700"/>
+  <rect x="44" y="38" width="6"  height="6" fill="#ffd700"/>
+  <!-- Stem gap (y=44 empty) -->
+  <!-- Dot -->
+  <rect x="44" y="50" width="6"  height="6" fill="#ffd700" filter="url(#pglow)"/>
+  <!-- Left side of top arc -->
+  <rect x="32" y="20" width="6"  height="6" fill="#ffd700"/>
+
+  <!-- Pixel corner stars -->
+  <text x="12"  y="22"  font-family="monospace" font-size="9"  fill="#ffd700" filter="url(#pglow)">&#x2605;</text>
+  <text x="299" y="22"  font-family="monospace" font-size="9"  fill="#ffd700" filter="url(#pglow)">&#x2605;</text>
+  <text x="12"  y="88"  font-family="monospace" font-size="9"  fill="#cc8800">&#x2605;</text>
+  <text x="299" y="88"  font-family="monospace" font-size="9"  fill="#cc8800">&#x2605;</text>
+
+  <!-- Title lines — use pixel monospace -->
+  <text x="76" y="38"
+    font-family="'Courier New', 'Courier', monospace"
+    font-size="9"
+    font-weight="bold"
+    fill="#cc8800"
+    letter-spacing="2">&#xBF;QUIEN QUIERE SER</text>
+
+  <text x="76" y="68"
+    font-family="'Courier New', 'Courier', monospace"
+    font-size="14"
+    font-weight="bold"
+    fill="#ffd700"
+    filter="url(#pglow)"
+    letter-spacing="3">MILLONARIO?</text>
+
+  <!-- Bottom decorative pixel bars -->
+  <rect x="12"  y="78" width="56" height="4" fill="#cc8800"/>
+  <rect x="252" y="78" width="56" height="4" fill="#cc8800"/>
+  <rect x="12"  y="82" width="56" height="2" fill="#ffd700"/>
+  <rect x="252" y="82" width="56" height="2" fill="#ffd700"/>
 </svg>
