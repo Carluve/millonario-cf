@@ -58,7 +58,7 @@ export const getHomePage = (lang: string = 'es') => {
     <div class="container">
         <div class="home-content">
             <div class="logo-container">
-                <img src="/logo.svg" alt="¿Quién quiere ser Millonario?" class="logo pulse" style="width: 360px; height: 80px;" />
+                <img src="/logo.svg" alt="¿Quién quiere ser Millonario?" class="logo pulse" style="width: min(480px, 90vw); height: auto;" />
             </div>
 
             <h1 class="title glow">${t.title}</h1>
