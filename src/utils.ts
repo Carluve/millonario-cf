@@ -1,4 +1,4 @@
-// Helper utilities for Sabadell Fin-Quest
+// Helper utilities for ¿Quién quiere ser Millonario?
 
 export interface Question {
   id: number;

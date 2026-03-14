@@ -1,22 +1,16 @@
 import { Hono } from 'hono';
-import { serveStatic } from 'hono/cloudflare-workers';
 import { getHomePage, getGamePage, getInstructionsPage, getArchitecturePage } from './views';
-import { checkAiHelpLimit, checkQuestionsLimit, getUpgradeMessage, PLANS } from './monetization';
+import { checkAiHelpLimit, getUpgradeMessage, PLANS } from './monetization';
 
 type Env = {
   DB: D1Database;
   KNOWLEDGE: KVNamespace;
   AI: Ai;
   AI_GATEWAY_ID?: string;
+  TURNSTILE_SECRET: string;
 };
 
 const app = new Hono<{ Bindings: Env }>();
-
-// Serve static assets (CSS, images)
-app.use('/public/*', serveStatic({ root: '.' }));
-app.use('/styles.css', serveStatic({ path: './public/styles.css' }));
-app.use('/logo.svg', serveStatic({ path: './public/logo.svg' }));
-app.use('/fondo_1.png', serveStatic({ path: './fondo_1.png' }));
 
 // Home page
 app.get('/', (c) => {
@@ -42,17 +36,17 @@ app.get('/credits', (c) => {
   const creditsContent = {
     es: {
       title: 'Créditos',
-      text: '<p><strong>Sabadell Fin-Quest</strong> - Juego Educativo</p><p>Desarrollado con Cloudflare Workers, D1, KV, Workers AI y Hono.js</p><p>Diseño: Corporate Retro-Futurism</p>',
+      text: '<p><strong>¿Quién quiere ser Millonario?</strong> - Edición Educación Financiera</p><p>Desarrollado con Cloudflare Workers, D1, KV, Workers AI, AI Gateway y Hono.js</p><p>Protegido con Cloudflare Turnstile</p>',
       back: 'Atrás'
     },
     en: {
       title: 'Credits',
-      text: '<p><strong>Sabadell Fin-Quest</strong> - Educational Game</p><p>Built with Cloudflare Workers, D1, KV, Workers AI, and Hono.js</p><p>Design: Corporate Retro-Futurism</p>',
+      text: '<p><strong>Who Wants to Be a Millionaire?</strong> - Financial Education Edition</p><p>Built with Cloudflare Workers, D1, KV, Workers AI, AI Gateway and Hono.js</p><p>Protected with Cloudflare Turnstile</p>',
       back: 'Back'
     },
     ca: {
       title: 'Crèdits',
-      text: '<p><strong>Sabadell Fin-Quest</strong> - Joc Educatiu</p><p>Desenvolupat amb Cloudflare Workers, D1, KV, Workers AI i Hono.js</p><p>Disseny: Corporate Retro-Futurism</p>',
+      text: '<p><strong>Qui vol ser Milionari?</strong> - Edició Educació Financera</p><p>Desenvolupat amb Cloudflare Workers, D1, KV, Workers AI, AI Gateway i Hono.js</p><p>Protegit amb Cloudflare Turnstile</p>',
       back: 'Enrere'
     }
   };
@@ -66,19 +60,19 @@ app.get('/credits', (c) => {
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <title>${content.title}</title>
       <link rel="stylesheet" href="/styles.css">
-      <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;700&display=swap" rel="stylesheet">
+      <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Raleway:wght@400;600;700&display=swap" rel="stylesheet">
     </head>
     <body>
-      <div class="stars"></div>
+      <div class="bg-overlay"></div>
+      <div class="spotlight spotlight-1"></div>
+      <div class="spotlight spotlight-2"></div>
       <div class="container">
         <div class="panel">
           <h1>${content.title}</h1>
           ${content.text}
-          <a href="/?lang=${lang}" class="hex-btn btn-primary">← ${content.back}</a>
+          <a href="/?lang=${lang}" class="millionaire-btn btn-primary" style="margin-top:30px;">← ${content.back}</a>
         </div>
       </div>
-      
-      <!-- Made with love footer -->
       <footer class="cloudflare-footer">
         <span>Made with</span>
         <span class="heart">❤️</span>
@@ -95,6 +89,33 @@ app.get('/credits', (c) => {
 app.get('/architecture', (c) => {
   const lang = c.req.query('lang') || 'es';
   return c.html(getArchitecturePage(lang));
+});
+
+// API: Validate Turnstile token
+app.post('/api/verify-turnstile', async (c) => {
+  const body = await c.req.json();
+  const { token, remoteip } = body;
+
+  if (!token) {
+    return c.json({ success: false, error: 'Missing token' }, 400);
+  }
+
+  const formData = new FormData();
+  formData.append('secret', c.env.TURNSTILE_SECRET || '');
+  formData.append('response', token);
+  if (remoteip) formData.append('remoteip', remoteip);
+
+  try {
+    const result = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      body: formData
+    });
+    const data = await result.json() as { success: boolean; 'error-codes'?: string[] };
+    return c.json({ success: data.success, errors: data['error-codes'] });
+  } catch (error) {
+    console.error('Turnstile verification error:', error);
+    return c.json({ success: false, error: 'Verification failed' }, 500);
+  }
 });
 
 // API: Get random question
@@ -127,7 +148,7 @@ app.get('/api/question', async (c) => {
   }
 });
 
-// API: Ask AI (Sabadell Sage) with Monetization + AI Gateway + Context
+// API: Ask AI (Millonario Assistant) with AI Gateway
 app.post('/api/ask-ai', async (c) => {
   const body = await c.req.json();
   const { question, lang, email, plan = 'free', questionContext = '', chatHistory = [] } = body;
@@ -143,45 +164,42 @@ app.post('/api/ask-ai', async (c) => {
       error: upgradeMsg,
       upgrade_needed: true,
       plan_required: 'pro'
-    }, 402); // 402 Payment Required
+    }, 402);
   }
 
   try {
-    // Get context from KV first
+    // Get context from KV
     let knowledgeContext = await c.env.KNOWLEDGE.get(`context_${lang}`);
     if (!knowledgeContext) {
       knowledgeContext = 'Financial education context about banking, savings, and investments.';
     }
 
-    // Build comprehensive system prompt
-    const languageMap = { es: 'Spanish', en: 'English', ca: 'Catalan' };
+    const languageMap: Record<string, string> = { es: 'Spanish', en: 'English', ca: 'Catalan' };
     const targetLanguage = languageMap[lang] || 'Spanish';
-    
-    const systemPrompt = `You are Sabadell Sage, a friendly and knowledgeable financial education AI assistant. 
-Your role is to help users understand financial concepts in simple, easy-to-understand language suitable for children, teenagers, and seniors.
 
-IMPORTANT GUIDELINES:
-- Always respond in ${targetLanguage}
-- Keep responses concise (under 150 words)
-- Use simple analogies and examples
-- Be encouraging and supportive
-- If the user asks about a quiz question, help them understand the concept without directly giving the answer
-- Focus on educational value
+    const systemPrompt = `Eres el Asistente del programa ¿Quién quiere ser Millonario? (edición educación financiera).
+Tu rol es ayudar a los participantes a entender conceptos financieros de forma sencilla y amena.
 
-KNOWLEDGE BASE:
+GUÍAS IMPORTANTES:
+- Responde siempre en ${targetLanguage}
+- Respuestas concisas (máximo 150 palabras)
+- Usa analogías simples y ejemplos cotidianos
+- Sé animado y motivador, usa el tono del programa de TV
+- Si preguntan sobre una cuestión del quiz, ayúdales a entender el concepto SIN dar la respuesta directa
+- Enfócate en el valor educativo
+
+BASE DE CONOCIMIENTO:
 ${knowledgeContext}
 
-${questionContext ? `CURRENT QUIZ CONTEXT:\n${questionContext}\n\nThe user may be asking for help understanding this question. Guide them to learn the concept.` : ''}`;
+${questionContext ? `PREGUNTA ACTUAL DEL QUIZ:\n${questionContext}\n\nEl participante puede estar pidiendo ayuda con esta pregunta. Guíale hacia el concepto sin revelar la respuesta.` : ''}`;
 
-    // Build messages array with chat history for context continuity
-    const messages = [
+    const messages: Array<{ role: string; content: string }> = [
       { role: 'system', content: systemPrompt }
     ];
 
-    // Add recent chat history (last 3 exchanges max)
     if (chatHistory && chatHistory.length > 0) {
       const recentHistory = chatHistory.slice(-6);
-      recentHistory.forEach(msg => {
+      recentHistory.forEach((msg: { role: string; content: string }) => {
         messages.push({
           role: msg.role === 'assistant' ? 'assistant' : 'user',
           content: msg.content
@@ -189,21 +207,30 @@ ${questionContext ? `CURRENT QUIZ CONTEXT:\n${questionContext}\n\nThe user may b
       });
     }
 
-    // Add current question
     messages.push({ role: 'user', content: question });
 
-    // Call Workers AI with AI Gateway integration
-    // The AI binding automatically routes through AI Gateway when configured
-    const response = await c.env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
-      messages: messages,
-      max_tokens: 300,
-      temperature: 0.7
-    });
+    // Call Workers AI with AI Gateway millonario-gw
+    const aiResponse = await c.env.AI.run(
+      '@cf/meta/llama-3.1-8b-instruct' as Parameters<Ai['run']>[0],
+      {
+        messages: messages as Array<{ role: 'system' | 'user' | 'assistant'; content: string }>,
+        max_tokens: 300,
+        temperature: 0.7
+      } as never,
+      {
+        gateway: {
+          id: 'millonario-gw',
+          skipCache: false,
+          cacheTtl: 300
+        }
+      }
+    ) as { response?: string } | string;
 
-    // Extract the text response
-    const answer = response.response || 'No response generated';
+    const answer = (typeof aiResponse === 'object' && 'response' in aiResponse)
+      ? (aiResponse.response || 'No response generated')
+      : String(aiResponse);
 
-    // Log usage to analytics (for paid users)
+    // Log usage analytics
     if (email && plan !== 'free') {
       await c.env.DB.prepare(
         'INSERT INTO usage_analytics (event_type, event_data) VALUES (?, ?)'
@@ -215,11 +242,11 @@ ${questionContext ? `CURRENT QUIZ CONTEXT:\n${questionContext}\n\nThe user may b
       confidence: 'high',
       plan: plan,
       model: 'llama-3.1-8b-instruct',
-      ai_gateway: c.env.AI_GATEWAY_ID || 'default'
+      ai_gateway: c.env.AI_GATEWAY_ID || 'millonario-gw'
     });
   } catch (error) {
     console.error('AI Error:', error);
-    const errorMessages = {
+    const errorMessages: Record<string, string> = {
       es: 'Lo siento, no pude procesar tu pregunta. Intenta preguntar sobre banca, ahorro o inversiones.',
       en: 'Sorry, I could not process your question. Try asking about banking, savings, or investments.',
       ca: 'Ho sento, no he pogut processar la teva pregunta. Prova a preguntar sobre banca, estalvi o inversions.'
@@ -235,21 +262,27 @@ ${questionContext ? `CURRENT QUIZ CONTEXT:\n${questionContext}\n\nThe user may b
 app.post('/api/init-knowledge', async (c) => {
   const lang = c.req.query('lang') || 'es';
 
-  const knowledge = {
+  const knowledge: Record<string, Record<string, string>> = {
     es: {
       iban: 'IBAN significa Número de Cuenta Bancaria Internacional. Es un código estándar internacional que identifica una cuenta bancaria específica en un banco determinado.',
       interes_compuesto: 'El interés compuesto es cuando los intereses ganados se suman al capital original, y luego se generan nuevos intereses sobre esta cantidad mayor. Es el "interés sobre interés".',
-      ahorro: 'El ahorro es la acción de guardar dinero para el futuro en lugar de gastarlo inmediatamente.'
+      ahorro: 'El ahorro es la acción de guardar dinero para el futuro en lugar de gastarlo inmediatamente.',
+      inflacion: 'La inflación es el aumento generalizado de los precios de bienes y servicios en una economía a lo largo del tiempo.',
+      diversificacion: 'Diversificar significa repartir las inversiones en diferentes activos para reducir el riesgo.'
     },
     en: {
-      iban: 'IBAN stands for International Bank Account Number. It is an internationally recognized code that identifies a specific bank account at a particular bank.',
-      compound_interest: 'Compound interest is when the earned interest is added to the original capital, and then new interest is generated on this larger amount. It is the "interest on interest".',
-      savings: 'Savings is the act of putting money aside for the future rather than spending it immediately.'
+      iban: 'IBAN stands for International Bank Account Number. It identifies a specific bank account at a particular bank.',
+      compound_interest: 'Compound interest is when earned interest is added to the original capital, generating new interest on the larger amount.',
+      savings: 'Savings is the act of putting money aside for the future rather than spending it immediately.',
+      inflation: 'Inflation is the general increase in the prices of goods and services in an economy over time.',
+      diversification: 'Diversification means spreading investments across different assets to reduce risk.'
     },
     ca: {
-      iban: "IBAN significa Número de Compte Bancari Internacional. És un codi estàndard internacional que identifica un compte bancari específic en un banc determinat.",
-      interes_compost: "L'interès compost és quan els interessos guanyats es sumen al capital original, i després es generen nous interessos sobre aquesta quantitat més gran. És l'\"interès sobre interès\".",
-      estalvi: "L'estalvi és l'acció de guardar diners per al futur en lloc de gastar-los immediatament."
+      iban: "IBAN significa Número de Compte Bancari Internacional. Identifica un compte bancari específic en un banc determinat.",
+      interes_compost: "L'interès compost és quan els interessos guanyats s'afegeixen al capital original, generant nous interessos sobre la quantitat més gran.",
+      estalvi: "L'estalvi és l'acció de guardar diners per al futur en lloc de gastar-los immediatament.",
+      inflacio: "La inflació és l'augment general dels preus de béns i serveis en una economia al llarg del temps.",
+      diversificacio: "La diversificació significa repartir les inversions en diferents actius per reduir el risc."
     }
   };
 
@@ -265,45 +298,23 @@ app.post('/api/init-knowledge', async (c) => {
 
 // Health check
 app.get('/health', (c) => {
-  return c.json({ status: 'ok', timestamp: new Date().toISOString() });
+  return c.json({ status: 'ok', service: 'millonario', timestamp: new Date().toISOString() });
 });
 
 // Pricing page
 app.get('/pricing', (c) => {
   const lang = c.req.query('lang') || 'es';
-  const pricing = {
-    es: {
-      title: 'Planes de Precios',
-      free: 'Gratis',
-      pro: 'Pro - $4.99/mes',
-      enterprise: 'Enterprise - $9.99/mes'
-    },
-    en: {
-      title: 'Pricing Plans',
-      free: 'Free',
-      pro: 'Pro - $4.99/month',
-      enterprise: 'Enterprise - $9.99/month'
-    },
-    ca: {
-      title: 'Plans de Preus',
-      free: 'Gratis',
-      pro: 'Pro - €4,99/mes',
-      enterprise: 'Enterprise - €9,99/mes'
-    }
-  };
 
-  const content = pricing[lang] || pricing.es;
   let plansHtml = '';
-  
-  Object.entries(PLANS).forEach(([key, plan]) => {
+  Object.entries(PLANS).forEach(([_key, plan]) => {
     plansHtml += `
       <div class="plan-card">
         <h3>${plan.name.toUpperCase()}</h3>
         <p class="price">$${plan.price}/mes</p>
         <ul>
-          ${plan.features.map(f => `<li>✓ ${f}</li>`).join('')}
+          ${plan.features.map((f: string) => `<li>✓ ${f}</li>`).join('')}
         </ul>
-        <button class="hex-btn btn-primary">Upgrade</button>
+        <button class="millionaire-btn btn-primary">Upgrade</button>
       </div>
     `;
   });
@@ -314,23 +325,17 @@ app.get('/pricing', (c) => {
     <head>
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <title>${content.title}</title>
+      <title>Planes</title>
       <link rel="stylesheet" href="/styles.css">
+      <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Raleway:wght@400;600;700&display=swap" rel="stylesheet">
     </head>
     <body>
-      <div class="stars"></div>
-      <div class="language-switcher">
-        <a href="/pricing?lang=es" class="lang-btn ${lang === 'es' ? 'active' : ''}">ES</a>
-        <a href="/pricing?lang=en" class="lang-btn ${lang === 'en' ? 'active' : ''}">EN</a>
-        <a href="/pricing?lang=ca" class="lang-btn ${lang === 'ca' ? 'active' : ''}">CA</a>
-      </div>
+      <div class="bg-overlay"></div>
       <div class="container">
         <div class="panel">
-          <h1>${content.title}</h1>
-          <div class="pricing-grid">
-            ${plansHtml}
-          </div>
-          <a href="/" class="hex-btn btn-secondary">← ${lang === 'es' ? 'Atrás' : lang === 'ca' ? 'Enrere' : 'Back'}</a>
+          <h1>Planes</h1>
+          <div class="pricing-grid">${plansHtml}</div>
+          <a href="/?lang=${lang}" class="millionaire-btn btn-secondary" style="margin-top:30px;">← ${lang === 'es' ? 'Atrás' : lang === 'ca' ? 'Enrere' : 'Back'}</a>
         </div>
       </div>
     </body>
@@ -339,13 +344,12 @@ app.get('/pricing', (c) => {
   return c.html(html);
 });
 
-// Stripe Webhook (simulated)
+// Stripe Webhook
 app.post('/webhooks/stripe', async (c) => {
   const body = await c.req.json();
-  const { event_type, customer_id, subscription_id, plan } = body;
+  const { event_type, subscription_id, plan } = body;
 
   if (event_type === 'customer.subscription.updated') {
-    // Update user subscription in D1
     await c.env.DB.prepare(
       'UPDATE subscriptions SET plan = ? WHERE stripe_subscription_id = ?'
     ).bind(plan, subscription_id).run();
@@ -365,7 +369,6 @@ app.post('/api/create-checkout', async (c) => {
     return c.json({ error: 'Missing email or plan' }, 400);
   }
 
-  // Check if user exists, create if not
   const user = await c.env.DB.prepare(
     'SELECT id FROM users WHERE email = ?'
   ).bind(email).first();
@@ -376,13 +379,12 @@ app.post('/api/create-checkout', async (c) => {
     ).bind(email, plan).run();
   }
 
-  // Generate Stripe checkout link (simplified)
   const checkoutUrl = `https://checkout.stripe.com/pay/cs_test_${btoa(`${email}:${plan}:${lang}`)}`;
 
   return c.json({
     checkout_url: checkoutUrl,
     plan: plan,
-    price: PLANS[plan].price
+    price: PLANS[plan]?.price || 0
   });
 });
 
@@ -396,7 +398,7 @@ app.get('/api/user-plan', async (c) => {
 
   const user = await c.env.DB.prepare(
     'SELECT plan FROM users WHERE email = ?'
-  ).bind(email).first();
+  ).bind(email).first() as { plan?: string } | null;
 
   return c.json({
     plan: user?.plan || 'free',

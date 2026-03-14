@@ -1,14 +1,14 @@
 {
-  "name": "sabadell-fin-quest",
-  "version": "1.0.0",
-  "description": "Educational TV Game Quiz for Financial Literacy",
+  "name": "millonario",
+  "version": "2.0.0",
+  "description": "¿Quién quiere ser Millonario? - Juego de Educación Financiera",
   "main": "src/index.ts",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "db:migrate": "wrangler d1 migrations create sabadell-quiz",
-    "db:seed": "wrangler d1 execute sabadell-quiz --file=src/db.sql"
+    "db:seed": "wrangler d1 execute millonario-quiz --file=src/db.sql",
+    "secret:turnstile": "wrangler secret put TURNSTILE_SECRET"
   },
   "dependencies": {
     "hono": "^4.0.0"

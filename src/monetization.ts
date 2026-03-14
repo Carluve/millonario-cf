@@ -1,4 +1,4 @@
-// Monetization module for Sabadell Fin-Quest
+// Monetization module for ¿Quién quiere ser Millonario?
 
 export interface UserPlan {
   name: 'free' | 'pro' | 'enterprise';
@@ -61,7 +61,7 @@ export interface MonetizationContext {
   plan: 'free' | 'pro' | 'enterprise';
   aiHelpUsedToday: number;
   questionsAnsweredToday: number;
-  stripeCustomerId?: string;
+  customerId?: string;
 }
 
 export const checkAiHelpLimit = (context: MonetizationContext): boolean => {
@@ -94,9 +94,8 @@ export const getUpgradeMessage = (plan: string, lang: string = 'es'): string => 
 };
 
 export const generateCheckoutLink = (email: string, plan: string, lang: string = 'es'): string => {
-  // This would integrate with Stripe Checkout
-  // Format: https://checkout.stripe.com/pay/cs_live_xxxxx
-  return `https://checkout.stripe.com/pay/cs_test_${btoa(`${email}:${plan}:${lang}`)}`;
+  // Placeholder — replace with your payment provider integration
+  return `https://checkout.example.com/pay/${btoa(`${email}:${plan}:${lang}`)}`;
 };
 
 export const getPriceDisplay = (plan: string, lang: string = 'es'): string => {

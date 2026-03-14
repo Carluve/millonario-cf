@@ -1,4 +1,9 @@
--- Create questions table
+-- ============================================================
+-- ¿Quién quiere ser Millonario? — D1 Schema + Seed Data
+-- Database: millonario-quiz
+-- ============================================================
+
+-- Questions table
 CREATE TABLE IF NOT EXISTS questions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     level INTEGER NOT NULL,
@@ -17,7 +22,6 @@ CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     email TEXT UNIQUE NOT NULL,
     plan TEXT DEFAULT 'free',
-    stripe_customer_id TEXT,
     ai_help_usage INTEGER DEFAULT 0,
     daily_ai_help_limit INTEGER DEFAULT 3,
     daily_questions_limit INTEGER DEFAULT 10,
@@ -30,11 +34,9 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS subscriptions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
-    stripe_subscription_id TEXT,
+    subscription_id TEXT,
     plan TEXT NOT NULL,
     price_monthly REAL,
-    ai_help_unlimited BOOLEAN DEFAULT 0,
-    custom_questions BOOLEAN DEFAULT 0,
     status TEXT DEFAULT 'active',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     expires_at DATETIME,
@@ -50,15 +52,16 @@ CREATE TABLE IF NOT EXISTS usage_analytics (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
--- Indices para optimización
-CREATE INDEX idx_lang_level ON questions(lang, level);
-CREATE INDEX idx_lang ON questions(lang);
-CREATE INDEX idx_user_email ON users(email);
-CREATE INDEX idx_stripe_customer ON users(stripe_customer_id);
-CREATE INDEX idx_user_subscriptions ON subscriptions(user_id);
-CREATE INDEX idx_analytics_user ON usage_analytics(user_id);
+-- Indices
+CREATE INDEX IF NOT EXISTS idx_lang_level ON questions(lang, level);
+CREATE INDEX IF NOT EXISTS idx_lang ON questions(lang);
+CREATE INDEX IF NOT EXISTS idx_user_email ON users(email);
+CREATE INDEX IF NOT EXISTS idx_user_subscriptions ON subscriptions(user_id);
+CREATE INDEX IF NOT EXISTS idx_analytics_user ON usage_analytics(user_id);
 
--- Spanish (ES) - Level 1 (Easy)
+-- ============================================================
+-- SEED DATA — Spanish (ES) - Level 1
+-- ============================================================
 INSERT INTO questions (level, lang, question, option_a, option_b, option_c, option_d, answer) VALUES
 (1, 'es', '¿Qué es el IBAN?',
  'Un número de identificación de cuenta bancaria internacional',
@@ -79,9 +82,25 @@ INSERT INTO questions (level, lang, question, option_a, option_b, option_c, opti
  'Gastar todo lo que se gana',
  'Pedir dinero prestado',
  'Invertir en acciones',
+ 'a'),
+
+(1, 'es', '¿Qué es la inflación?',
+ 'El aumento generalizado de los precios en una economía',
+ 'Una bajada de los tipos de interés',
+ 'El crecimiento del PIB',
+ 'Un tipo de seguro bancario',
+ 'a'),
+
+(1, 'es', '¿Qué es una hipoteca?',
+ 'Un préstamo para comprar un inmueble usando el propio bien como garantía',
+ 'Una cuenta de ahorro especial',
+ 'Un seguro de vida',
+ 'Un tipo de inversión en bolsa',
  'a');
 
--- Spanish (ES) - Level 2 (Hard)
+-- ============================================================
+-- SEED DATA — Spanish (ES) - Level 2
+-- ============================================================
 INSERT INTO questions (level, lang, question, option_a, option_b, option_c, option_d, answer) VALUES
 (2, 'es', '¿Qué es el interés compuesto?',
  'Interés que se calcula sobre el capital y los intereses anteriores',
@@ -104,7 +123,9 @@ INSERT INTO questions (level, lang, question, option_a, option_b, option_c, opti
  'Vender todas las acciones a la vez',
  'a');
 
--- English (EN) - Level 1 (Easy)
+-- ============================================================
+-- SEED DATA — English (EN) - Level 1
+-- ============================================================
 INSERT INTO questions (level, lang, question, option_a, option_b, option_c, option_d, answer) VALUES
 (1, 'en', 'What is an IBAN?',
  'An international bank account identification number',
@@ -125,9 +146,25 @@ INSERT INTO questions (level, lang, question, option_a, option_b, option_c, opti
  'Spending everything you earn',
  'Borrowing money',
  'Investing in stocks',
+ 'a'),
+
+(1, 'en', 'What is inflation?',
+ 'A general increase in prices across an economy',
+ 'A drop in interest rates',
+ 'GDP growth',
+ 'A type of bank insurance',
+ 'a'),
+
+(1, 'en', 'What is a mortgage?',
+ 'A loan to buy property, using the property itself as collateral',
+ 'A special savings account',
+ 'A type of life insurance',
+ 'A stock market investment',
  'a');
 
--- English (EN) - Level 2 (Hard)
+-- ============================================================
+-- SEED DATA — English (EN) - Level 2
+-- ============================================================
 INSERT INTO questions (level, lang, question, option_a, option_b, option_c, option_d, answer) VALUES
 (2, 'en', 'What is compound interest?',
  'Interest calculated on principal and previous interest',
@@ -150,7 +187,9 @@ INSERT INTO questions (level, lang, question, option_a, option_b, option_c, opti
  'Selling all stocks at once',
  'a');
 
--- Catalan (CA) - Level 1 (Easy)
+-- ============================================================
+-- SEED DATA — Catalan (CA) - Level 1
+-- ============================================================
 INSERT INTO questions (level, lang, question, option_a, option_b, option_c, option_d, answer) VALUES
 (1, 'ca', "Què és l'IBAN?",
  'Un número d''identificació de compte bancari internacional',
@@ -173,7 +212,9 @@ INSERT INTO questions (level, lang, question, option_a, option_b, option_c, opti
  'Invertir en accions',
  'a');
 
--- Catalan (CA) - Level 2 (Hard)
+-- ============================================================
+-- SEED DATA — Catalan (CA) - Level 2
+-- ============================================================
 INSERT INTO questions (level, lang, question, option_a, option_b, option_c, option_d, answer) VALUES
 (2, 'ca', "Què és l'interès compost?",
  'Interès que es calcula sobre el capital i els interessos anteriors',

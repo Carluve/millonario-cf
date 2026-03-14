@@ -1,32 +1,35 @@
-name = "sabadell-fin-quest"
-main = "src/index.ts"
-compatibility_date = "2026-02-03"
+# ============================================================
+# wrangler.toml — ¿Quién quiere ser Millonario?
+# Worker: millonario  |  Repo: Carluve/millonario-cf
+# ============================================================
+
+name                = "millonario"
+main                = "src/index.ts"
+compatibility_date  = "2026-02-03"
 compatibility_flags = ["nodejs_compat"]
 
-[env.production]
-routes = [
-  { pattern = "sabadell-finance-demo.cloudflare.app", zone_name = "cloudflare.app" }
-]
-
+# ---- D1 Database -------------------------------------------
 [[d1_databases]]
-binding = "DB"
-database_name = "sabadell-quiz"
-database_id = "7afb1548-66e6-4ef9-83ea-fa832ab0b086"
+binding       = "DB"
+database_name = "millonario-quiz"
+database_id   = "cc916545-3d78-400d-b5fa-e05b8ab8dd11"
 
+# ---- KV Namespace ------------------------------------------
 [[kv_namespaces]]
 binding = "KNOWLEDGE"
-id = "c7fd0ae180c0485f8827ae060acd6ed7"
+id      = "e17f97fb08ad464f8de8da501949b51c"
 
+# ---- Workers AI --------------------------------------------
 [ai]
 binding = "AI"
 
-# AI Gateway integration
-[env.production.triggers.ai]
-binding = "AI_GATEWAY"
+# ---- Environment Variables ---------------------------------
+[vars]
+AI_GATEWAY_ID = "millonario-gw"
 
-# Environment variables
-[env.production.vars]
-AI_GATEWAY_ID = "sabadell-demo"
+# NOTE: TURNSTILE_SECRET must be set as a Cloudflare secret, not here.
+# Run once: npx wrangler secret put TURNSTILE_SECRET
 
+# ---- Static Assets -----------------------------------------
 [assets]
 directory = "public"

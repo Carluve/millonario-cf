@@ -1,28 +1,34 @@
 export const getHomePage = (lang: string = 'es') => {
   const content = {
     es: {
-      title: 'Sabadell Fin-Quest',
+      title: '¿Quién quiere ser Millonario?',
       subtitle: 'El Concurso de Educación Financiera',
       play: 'JUGAR',
       instructions: 'INSTRUCCIONES',
       credits: 'CRÉDITOS',
-      architecture: 'ARQUITECTURA'
+      architecture: 'ARQUITECTURA',
+      verifying: 'Verificando que eres humano...',
+      startGame: 'COMENZAR'
     },
     en: {
-      title: 'Sabadell Fin-Quest',
+      title: 'Who Wants to Be a Millionaire?',
       subtitle: 'The Financial Education Quiz',
       play: 'PLAY',
       instructions: 'INSTRUCTIONS',
       credits: 'CREDITS',
-      architecture: 'ARCHITECTURE'
+      architecture: 'ARCHITECTURE',
+      verifying: 'Verifying you are human...',
+      startGame: 'START'
     },
     ca: {
-      title: 'Sabadell Fin-Quest',
-      subtitle: "L'Concurs d'Educació Financera",
+      title: 'Qui vol ser Milionari?',
+      subtitle: "El Concurs d'Educació Financera",
       play: 'JUGAR',
       instructions: 'INSTRUCCIONS',
       credits: 'CRÈDITS',
-      architecture: 'ARQUITECTURA'
+      architecture: 'ARQUITECTURA',
+      verifying: 'Verificant que ets humà...',
+      startGame: 'COMENÇAR'
     }
   };
 
@@ -35,10 +41,14 @@ export const getHomePage = (lang: string = 'es') => {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${t.title}</title>
     <link rel="stylesheet" href="/styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Raleway:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body>
-    <div class="stars"></div>
+    <div class="bg-overlay"></div>
+    <div class="spotlight spotlight-1"></div>
+    <div class="spotlight spotlight-2"></div>
+
     <div class="language-switcher">
         <a href="/?lang=es" class="lang-btn ${lang === 'es' ? 'active' : ''}" data-lang="es">ES</a>
         <a href="/?lang=en" class="lang-btn ${lang === 'en' ? 'active' : ''}" data-lang="en">EN</a>
@@ -48,21 +58,27 @@ export const getHomePage = (lang: string = 'es') => {
     <div class="container">
         <div class="home-content">
             <div class="logo-container">
-                <svg class="logo pulse" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 70" style="width: 280px; height: 70px;">
-                    <circle cx="32" cy="35" r="28" fill="#009ee3"/>
-                    <text x="32" y="46" font-family="Arial, sans-serif" font-size="32" font-weight="bold" fill="white" text-anchor="middle">B</text>
-                    <text x="75" y="48" font-family="Arial, Helvetica, sans-serif" font-size="38" font-weight="bold" fill="#ffffff">Sabadell</text>
-                </svg>
+                <img src="/logo.svg" alt="¿Quién quiere ser Millonario?" class="logo pulse" style="width: 360px; height: 80px;" />
             </div>
-            
+
             <h1 class="title glow">${t.title}</h1>
             <p class="subtitle">${t.subtitle}</p>
-            
-            <div class="menu-buttons">
-                <a href="/game?lang=${lang}" class="hex-btn btn-primary">${t.play}</a>
-                <a href="/instructions?lang=${lang}" class="hex-btn btn-secondary">${t.instructions}</a>
-                <a href="/credits?lang=${lang}" class="hex-btn btn-secondary">${t.credits}</a>
-                <a href="/architecture?lang=${lang}" class="hex-btn btn-secondary">${t.architecture}</a>
+
+            <!-- Turnstile widget -->
+            <div id="turnstile-container" class="turnstile-wrapper">
+                <div class="cf-turnstile"
+                     data-sitekey="0x4AAAAAACqSunAZDbZMN6Lz"
+                     data-callback="onTurnstileSuccess"
+                     data-theme="dark">
+                </div>
+                <p class="turnstile-hint">${t.verifying}</p>
+            </div>
+
+            <div class="menu-buttons" id="menu-buttons" style="display:none;">
+                <a href="/game?lang=${lang}" class="millionaire-btn btn-primary">${t.play}</a>
+                <a href="/instructions?lang=${lang}" class="millionaire-btn btn-secondary">${t.instructions}</a>
+                <a href="/credits?lang=${lang}" class="millionaire-btn btn-secondary">${t.credits}</a>
+                <a href="/architecture?lang=${lang}" class="millionaire-btn btn-secondary">${t.architecture}</a>
             </div>
         </div>
     </div>
@@ -75,16 +91,23 @@ export const getHomePage = (lang: string = 'es') => {
         <span class="cloudflare-text">☁️ Cloudflare</span>
     </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/htmx.org"></script>
+    <script>
+        function onTurnstileSuccess(token) {
+            document.getElementById('turnstile-container').style.display = 'none';
+            document.getElementById('menu-buttons').style.display = 'grid';
+            // Store token for potential server-side verification
+            window.__turnstileToken = token;
+        }
+    </script>
 </body>
 </html>`;
 };
 
 export const getGamePage = (lang: string = 'es') => {
   const content = {
-    es: { loading: 'Cargando pregunta...', help: 'AYUDA IA', levelLabel: 'Nivel', priceLabel: 'Dinero', askPlaceholder: '¿Tienes dudas sobre esta pregunta? Pregúntame...', send: 'Enviar', thinking: 'Pensando...' },
-    en: { loading: 'Loading question...', help: 'AI HELP', levelLabel: 'Level', priceLabel: 'Money', askPlaceholder: 'Have questions about this? Ask me...', send: 'Send', thinking: 'Thinking...' },
-    ca: { loading: 'Carregant pregunta...', help: 'AJUDA IA', levelLabel: 'Nivell', priceLabel: 'Diners', askPlaceholder: 'Tens dubtes sobre aquesta pregunta? Pregunta\'m...', send: 'Enviar', thinking: 'Pensant...' }
+    es: { loading: 'Cargando pregunta...', help: 'AYUDA IA', levelLabel: 'Pregunta', priceLabel: 'Premio', askPlaceholder: '¿Tienes dudas? Pregúntame...', send: 'Enviar', thinking: 'Pensando...', back: '← SALIR', fiftyFifty: '50/50', phoneCall: 'Llamada', askAudience: 'Público' },
+    en: { loading: 'Loading question...', help: 'AI HELP', levelLabel: 'Question', priceLabel: 'Prize', askPlaceholder: 'Have questions? Ask me...', send: 'Send', thinking: 'Thinking...', back: '← EXIT', fiftyFifty: '50/50', phoneCall: 'Phone', askAudience: 'Audience' },
+    ca: { loading: 'Carregant pregunta...', help: 'AJUDA IA', levelLabel: 'Pregunta', priceLabel: 'Premi', askPlaceholder: 'Tens dubtes? Pregunta\'m...', send: 'Enviar', thinking: 'Pensant...', back: '← SORTIR', fiftyFifty: '50/50', phoneCall: 'Trucada', askAudience: 'Públic' }
   };
 
   const t = content[lang] || content.es;
@@ -94,13 +117,15 @@ export const getGamePage = (lang: string = 'es') => {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sabadell Fin-Quest - ${t.loading}</title>
+    <title>¿Quién quiere ser Millonario?</title>
     <link rel="stylesheet" href="/styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Raleway:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-    <div class="stars"></div>
-    
+    <div class="bg-overlay"></div>
+    <div class="spotlight spotlight-1"></div>
+    <div class="spotlight spotlight-2"></div>
+
     <div class="language-switcher">
         <a href="/game?lang=es" class="lang-btn ${lang === 'es' ? 'active' : ''}" data-lang="es">ES</a>
         <a href="/game?lang=en" class="lang-btn ${lang === 'en' ? 'active' : ''}" data-lang="en">EN</a>
@@ -108,36 +133,69 @@ export const getGamePage = (lang: string = 'es') => {
     </div>
 
     <div class="game-container">
-        <div class="header">
-            <div class="score-board">
-                <div class="score-item">
-                    <span class="label">${t.levelLabel}</span>
-                    <span class="value" id="level">1</span>
-                </div>
-                <div class="score-item">
-                    <span class="label">${t.priceLabel}</span>
-                    <span class="value money" id="money">€ 0</span>
+        <!-- Prize Ladder (right side) -->
+        <div class="prize-ladder" id="prize-ladder">
+            <div class="ladder-title">PREMIOS</div>
+            <div class="ladder-item" data-level="15">€ 1.000.000</div>
+            <div class="ladder-item guaranteed" data-level="10">€ 32.000</div>
+            <div class="ladder-item guaranteed" data-level="5">€ 1.000</div>
+            <div class="ladder-item" data-level="4">€ 500</div>
+            <div class="ladder-item" data-level="3">€ 300</div>
+            <div class="ladder-item" data-level="2">€ 200</div>
+            <div class="ladder-item active" data-level="1">€ 100</div>
+        </div>
+
+        <div class="main-game">
+            <!-- Score Board -->
+            <div class="header">
+                <div class="score-board">
+                    <div class="score-item">
+                        <span class="label">${t.levelLabel}</span>
+                        <span class="value" id="level">1</span>
+                    </div>
+                    <div class="score-item logo-small">
+                        <img src="/logo.svg" alt="Logo" style="height:40px;width:auto;" />
+                    </div>
+                    <div class="score-item">
+                        <span class="label">${t.priceLabel}</span>
+                        <span class="value money" id="money">€ 0</span>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div class="question-panel">
-            <div id="question-content" class="loading">
-                <p>${t.loading}</p>
+            <!-- Lifelines -->
+            <div class="lifelines">
+                <button class="lifeline-btn" id="lifeline-fifty" title="${t.fiftyFifty}" onclick="useFiftyFifty()">
+                    <span class="lifeline-icon">50:50</span>
+                </button>
+                <button class="lifeline-btn" id="lifeline-phone" title="${t.phoneCall}" onclick="usePhoneCall()">
+                    <span class="lifeline-icon">📞</span>
+                </button>
+                <button class="lifeline-btn" id="lifeline-audience" title="${t.askAudience}" onclick="askAudience()">
+                    <span class="lifeline-icon">👥</span>
+                </button>
             </div>
-        </div>
 
-        <div class="options-grid" id="options-grid">
-            <!-- Options will be loaded here -->
-        </div>
+            <!-- Question Panel -->
+            <div class="question-panel">
+                <div id="question-content" class="loading">
+                    <p>${t.loading}</p>
+                </div>
+            </div>
 
-        <div class="action-buttons">
-            <a href="/?lang=${lang}" class="hex-btn btn-back">← ATRÁS</a>
+            <!-- Options in diamond/circle layout -->
+            <div class="options-grid" id="options-grid">
+                <!-- Options will be loaded dynamically -->
+            </div>
+
+            <div class="action-buttons">
+                <a href="/?lang=${lang}" class="millionaire-btn btn-back">${t.back}</a>
+            </div>
         </div>
     </div>
 
     <!-- Floating AI Chat Button -->
-    <button id="chat-toggle" class="chat-fab" title="Sabadell Sage AI">
+    <button id="chat-toggle" class="chat-fab" title="Asistente IA">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 2a10 10 0 0 1 10 10c0 5.5-4.5 10-10 10a10 10 0 0 1-10-10A10 10 0 0 1 12 2z"/>
             <circle cx="12" cy="10" r="3"/>
@@ -156,21 +214,21 @@ export const getGamePage = (lang: string = 'es') => {
                 </svg>
             </div>
             <div class="chat-title">
-                <h3>Sabadell Sage</h3>
+                <h3>Asistente Millonario</h3>
                 <span class="chat-status">🟢 Online</span>
             </div>
             <button id="chat-close" class="chat-close-btn">&times;</button>
         </div>
-        
+
         <div id="chat-messages" class="chat-messages">
             <div class="chat-message ai-message">
                 <div class="message-avatar">🧠</div>
                 <div class="message-bubble">
-                    <p>${lang === 'es' ? '¡Hola! Soy Sabadell Sage, tu asistente de educación financiera. ¿En qué puedo ayudarte con la pregunta actual?' : lang === 'ca' ? 'Hola! Sóc Sabadell Sage, el teu assistent d\'educació financera. En què puc ajudar-te amb la pregunta actual?' : 'Hello! I\'m Sabadell Sage, your financial education assistant. How can I help you with the current question?'}</p>
+                    <p>${lang === 'es' ? '¡Hola! Soy tu asistente de educación financiera. ¿En qué puedo ayudarte con la pregunta actual?' : lang === 'ca' ? 'Hola! Sóc el teu assistent d\'educació financera. En què puc ajudar-te amb la pregunta actual?' : 'Hello! I\'m your financial education assistant. How can I help you with the current question?'}</p>
                 </div>
             </div>
         </div>
-        
+
         <div class="chat-input-container">
             <textarea id="chat-input" placeholder="${t.askPlaceholder}" rows="2"></textarea>
             <button id="chat-send" class="chat-send-btn">
@@ -181,12 +239,27 @@ export const getGamePage = (lang: string = 'es') => {
         </div>
     </div>
 
+    <!-- Game Over / Win Modal -->
+    <div id="result-modal" class="modal hidden">
+        <div class="modal-content">
+            <h2 id="result-title">¡Resultado!</h2>
+            <p id="result-text"></p>
+            <div class="modal-actions">
+                <button onclick="restartGame()" class="millionaire-btn btn-primary">Jugar de nuevo</button>
+                <a href="/?lang=${lang}" class="millionaire-btn btn-secondary">Inicio</a>
+            </div>
+        </div>
+    </div>
+
     <script>
         let currentLang = '${lang}';
         let currentQuestion = null;
         let score = 0;
         let level = 1;
         let chatHistory = [];
+        let lifelinesUsed = { fifty: false, phone: false, audience: false };
+
+        const PRIZES = [0, 100, 200, 300, 500, 1000, 2000, 4000, 8000, 16000, 32000, 64000, 125000, 250000, 500000, 1000000];
 
         // Chat functionality
         const chatToggle = document.getElementById('chat-toggle');
@@ -222,38 +295,34 @@ export const getGamePage = (lang: string = 'es') => {
             const message = chatInput.value.trim();
             if (!message) return;
 
-            // Add user message to UI
             addMessageToUI(message, 'user');
             chatInput.value = '';
             chatInput.disabled = true;
             chatSend.disabled = true;
 
-            // Add thinking indicator
             const thinkingId = addThinkingIndicator();
 
-            // Build context from current question
-            const questionContext = currentQuestion ? 
-                \`Pregunta actual del quiz: "\${currentQuestion.question}"\\nOpciones: A) \${currentQuestion.option_a}, B) \${currentQuestion.option_b}, C) \${currentQuestion.option_c}, D) \${currentQuestion.option_d}\` : 
+            const questionContext = currentQuestion ?
+                \`Pregunta actual del quiz: "\${currentQuestion.question}"\\nOpciones: A) \${currentQuestion.option_a}, B) \${currentQuestion.option_b}, C) \${currentQuestion.option_c}, D) \${currentQuestion.option_d}\` :
                 '';
 
-            // Add to chat history for context
             chatHistory.push({ role: 'user', content: message });
 
             try {
                 const response = await fetch('/api/ask-ai', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ 
-                        question: message, 
+                    body: JSON.stringify({
+                        question: message,
                         lang: currentLang,
                         questionContext: questionContext,
-                        chatHistory: chatHistory.slice(-6) // Last 3 exchanges for context
+                        chatHistory: chatHistory.slice(-6)
                     })
                 });
-                
+
                 const data = await response.json();
                 removeThinkingIndicator(thinkingId);
-                
+
                 if (data.error && data.upgrade_needed) {
                     addMessageToUI(data.error, 'ai', 'upgrade');
                 } else {
@@ -274,23 +343,19 @@ export const getGamePage = (lang: string = 'es') => {
         function addMessageToUI(text, sender, type = '') {
             const msgDiv = document.createElement('div');
             msgDiv.className = \`chat-message \${sender}-message \${type}\`;
-            
+
             if (sender === 'user') {
                 msgDiv.innerHTML = \`
-                    <div class="message-bubble">
-                        <p>\${escapeHtml(text)}</p>
-                    </div>
+                    <div class="message-bubble"><p>\${escapeHtml(text)}</p></div>
                     <div class="message-avatar">👤</div>
                 \`;
             } else {
                 msgDiv.innerHTML = \`
                     <div class="message-avatar">🧠</div>
-                    <div class="message-bubble">
-                        <p>\${text}</p>
-                    </div>
+                    <div class="message-bubble"><p>\${text}</p></div>
                 \`;
             }
-            
+
             chatMessages.appendChild(msgDiv);
             chatMessages.scrollTop = chatMessages.scrollHeight;
         }
@@ -303,9 +368,7 @@ export const getGamePage = (lang: string = 'es') => {
             msgDiv.innerHTML = \`
                 <div class="message-avatar">🧠</div>
                 <div class="message-bubble">
-                    <div class="typing-indicator">
-                        <span></span><span></span><span></span>
-                    </div>
+                    <div class="typing-indicator"><span></span><span></span><span></span></div>
                 </div>
             \`;
             chatMessages.appendChild(msgDiv);
@@ -325,10 +388,15 @@ export const getGamePage = (lang: string = 'es') => {
         }
 
         async function loadQuestion() {
+            document.getElementById('question-content').classList.add('loading');
+            document.getElementById('question-content').innerHTML = '<p>${t.loading}</p>';
+            document.getElementById('options-grid').innerHTML = '';
+
             try {
-                const response = await fetch(\`/api/question?lang=\${currentLang}&level=\${level}\`);
+                const response = await fetch(\`/api/question?lang=\${currentLang}&level=\${Math.min(level, 15)}\`);
                 const data = await response.json();
                 renderQuestion(data);
+                updatePrizeLadder();
             } catch (error) {
                 console.error('Error loading question:', error);
             }
@@ -343,11 +411,12 @@ export const getGamePage = (lang: string = 'es') => {
             const grid = document.getElementById('options-grid');
             grid.innerHTML = '';
             const options = ['a', 'b', 'c', 'd'];
-            options.forEach(opt => {
+            const labels = ['A', 'B', 'C', 'D'];
+            options.forEach((opt, idx) => {
                 const btn = document.createElement('button');
-                btn.className = 'hex-btn option-btn';
+                btn.className = 'option-btn';
                 btn.dataset.option = opt;
-                btn.textContent = question['option_' + opt];
+                btn.innerHTML = \`<span class="option-letter">\${labels[idx]}</span><span class="option-text">\${question['option_' + opt]}</span>\`;
                 btn.onclick = () => selectOption(opt);
                 grid.appendChild(btn);
             });
@@ -365,14 +434,117 @@ export const getGamePage = (lang: string = 'es') => {
             });
 
             if (correct) {
-                score += level === 1 ? 500 : 1000;
-                document.getElementById('money').textContent = '€ ' + score;
-                setTimeout(() => {
+                score = PRIZES[Math.min(level, 15)];
+                document.getElementById('money').textContent = '€ ' + score.toLocaleString('es-ES');
+                if (level >= 15) {
+                    setTimeout(() => showResult(true), 1500);
+                } else {
                     level++;
                     document.getElementById('level').textContent = level;
-                    loadQuestion();
-                }, 1500);
+                    setTimeout(loadQuestion, 2000);
+                }
+            } else {
+                // Find guaranteed prize
+                const guaranteed = level >= 10 ? PRIZES[10] : (level >= 5 ? PRIZES[5] : 0);
+                setTimeout(() => showResult(false, guaranteed), 1500);
             }
+        }
+
+        function updatePrizeLadder() {
+            document.querySelectorAll('.ladder-item').forEach(item => {
+                item.classList.remove('active');
+                const itemLevel = parseInt(item.dataset.level);
+                if (itemLevel === level) item.classList.add('active');
+                if (itemLevel < level) item.classList.add('passed');
+            });
+        }
+
+        function showResult(won, guaranteedPrize = 0) {
+            const modal = document.getElementById('result-modal');
+            const title = document.getElementById('result-title');
+            const text = document.getElementById('result-text');
+
+            if (won) {
+                title.textContent = '🏆 ¡MILLONARIO!';
+                text.textContent = '¡Enhorabuena! Has ganado €1.000.000 respondiendo todas las preguntas.';
+            } else {
+                title.textContent = '❌ Respuesta Incorrecta';
+                text.textContent = \`Te vas a casa con €\${guaranteedPrize.toLocaleString('es-ES')}. ¡Sigue practicando!\`;
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function restartGame() {
+            document.getElementById('result-modal').classList.add('hidden');
+            score = 0;
+            level = 1;
+            lifelinesUsed = { fifty: false, phone: false, audience: false };
+            document.getElementById('level').textContent = level;
+            document.getElementById('money').textContent = '€ 0';
+            // Reset lifelines
+            ['fifty', 'phone', 'audience'].forEach(l => {
+                document.getElementById('lifeline-' + l).disabled = false;
+                document.getElementById('lifeline-' + l).classList.remove('used');
+            });
+            loadQuestion();
+        }
+
+        function useFiftyFifty() {
+            if (lifelinesUsed.fifty || !currentQuestion) return;
+            lifelinesUsed.fifty = true;
+            document.getElementById('lifeline-fifty').disabled = true;
+            document.getElementById('lifeline-fifty').classList.add('used');
+
+            const correct = currentQuestion.answer;
+            const options = ['a', 'b', 'c', 'd'].filter(o => o !== correct);
+            // Randomly pick 2 wrong answers to hide
+            const toHide = options.sort(() => Math.random() - 0.5).slice(0, 2);
+            toHide.forEach(opt => {
+                const btn = document.querySelector(\`[data-option="\${opt}"]\`);
+                if (btn) btn.style.visibility = 'hidden';
+            });
+        }
+
+        function usePhoneCall() {
+            if (lifelinesUsed.phone || !currentQuestion) return;
+            lifelinesUsed.phone = true;
+            document.getElementById('lifeline-phone').disabled = true;
+            document.getElementById('lifeline-phone').classList.add('used');
+
+            // Simulate phone call - 80% chance of correct hint
+            const correct = currentQuestion.answer;
+            const hint = Math.random() < 0.8 ? correct : ['a','b','c','d'].find(o => o !== correct);
+            const labels = {a:'A', b:'B', c:'C', d:'D'};
+            alert(\`📞 Tu amigo dice: "Creo que la respuesta es la opción \${labels[hint]}..."\`);
+        }
+
+        function askAudience() {
+            if (lifelinesUsed.audience || !currentQuestion) return;
+            lifelinesUsed.audience = true;
+            document.getElementById('lifeline-audience').disabled = true;
+            document.getElementById('lifeline-audience').classList.add('used');
+
+            const correct = currentQuestion.answer;
+            const options = ['a', 'b', 'c', 'd'];
+            const results = {};
+            let remaining = 100;
+            options.forEach((opt, idx) => {
+                if (idx === options.length - 1) {
+                    results[opt] = remaining;
+                } else if (opt === correct) {
+                    results[opt] = Math.floor(Math.random() * 30) + 50;
+                    remaining -= results[opt];
+                } else {
+                    const val = Math.floor(Math.random() * (remaining / (options.length - idx)));
+                    results[opt] = val;
+                    remaining -= val;
+                }
+            });
+
+            const labels = {a:'A', b:'B', c:'C', d:'D'};
+            const msg = options.map(o => \`\${labels[o]}: \${results[o]}%\`).join(' | ');
+            alert(\`👥 El público ha votado:\\n\${msg}\`);
         }
 
         // Load first question
@@ -393,16 +565,40 @@ export const getGamePage = (lang: string = 'es') => {
 export const getInstructionsPage = (lang: string = 'es') => {
   const content = {
     es: {
-      title: 'Cómo Jugar',
-      text: 'Responde correctamente las preguntas sobre educación financiera. Cada respuesta correcta suma dinero. Usa la IA para obtener ayuda.'
+      title: '¿Cómo Jugar?',
+      text: `<ul>
+        <li>🎯 Responde <strong>15 preguntas</strong> de educación financiera para ganar <strong>€1.000.000</strong>.</li>
+        <li>💰 Cada pregunta correcta incrementa tu premio.</li>
+        <li>🛡️ Hay <strong>2 salvavidas garantizados</strong>: en la pregunta 5 (€1.000) y en la 10 (€32.000).</li>
+        <li>📞 <strong>Comodín 50:50</strong>: elimina 2 respuestas incorrectas.</li>
+        <li>📞 <strong>Llamada a un amigo</strong>: recibe una pista de un amigo.</li>
+        <li>👥 <strong>El público</strong>: mira cómo vota el público.</li>
+        <li>🧠 <strong>Asistente IA</strong>: pulsa el botón flotante para pedir ayuda al asistente.</li>
+      </ul>`
     },
     en: {
-      title: 'How to Play',
-      text: 'Answer financial education questions correctly. Each correct answer adds money. Use AI to get help.'
+      title: 'How to Play?',
+      text: `<ul>
+        <li>🎯 Answer <strong>15 questions</strong> about financial education to win <strong>€1,000,000</strong>.</li>
+        <li>💰 Each correct answer increases your prize.</li>
+        <li>🛡️ There are <strong>2 guaranteed lifelines</strong>: at question 5 (€1,000) and at 10 (€32,000).</li>
+        <li>📞 <strong>50:50</strong>: removes 2 wrong answers.</li>
+        <li>📞 <strong>Phone a friend</strong>: get a hint from a friend.</li>
+        <li>👥 <strong>Ask the audience</strong>: see how the audience votes.</li>
+        <li>🧠 <strong>AI Assistant</strong>: tap the floating button to ask the AI assistant.</li>
+      </ul>`
     },
     ca: {
-      title: 'Com Jugar',
-      text: "Respon correctament les preguntes sobre educació financera. Cada resposta correcta suma diners. Usa la IA per obtenir ajuda."
+      title: 'Com Jugar?',
+      text: `<ul>
+        <li>🎯 Respon <strong>15 preguntes</strong> d'educació financera per guanyar <strong>€1.000.000</strong>.</li>
+        <li>💰 Cada resposta correcta incrementa el teu premi.</li>
+        <li>🛡️ Hi ha <strong>2 salvavides garantits</strong>: a la pregunta 5 (€1.000) i a la 10 (€32.000).</li>
+        <li>📞 <strong>50:50</strong>: elimina 2 respostes incorrectes.</li>
+        <li>📞 <strong>Truca un amic</strong>: rep una pista d'un amic.</li>
+        <li>👥 <strong>El públic</strong>: mira com vota el públic.</li>
+        <li>🧠 <strong>Assistent IA</strong>: prem el botó flotant per demanar ajuda.</li>
+      </ul>`
     }
   };
 
@@ -415,18 +611,20 @@ export const getInstructionsPage = (lang: string = 'es') => {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${t.title}</title>
     <link rel="stylesheet" href="/styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Raleway:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-    <div class="stars"></div>
+    <div class="bg-overlay"></div>
+    <div class="spotlight spotlight-1"></div>
+    <div class="spotlight spotlight-2"></div>
     <div class="container">
         <div class="panel">
             <h1>${t.title}</h1>
-            <p>${t.text}</p>
-            <a href="/?lang=${lang}" class="hex-btn btn-primary">← ${lang === 'es' ? 'Atrás' : lang === 'ca' ? 'Enrere' : 'Back'}</a>
+            ${t.text}
+            <a href="/?lang=${lang}" class="millionaire-btn btn-primary" style="margin-top:30px;">← ${lang === 'es' ? 'Atrás' : lang === 'ca' ? 'Enrere' : 'Back'}</a>
         </div>
     </div>
-    
+
     <!-- Made with love footer -->
     <footer class="cloudflare-footer">
         <span>Made with</span>
@@ -446,40 +644,45 @@ export const getArchitecturePage = (lang: string = 'es') => {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Arquitectura</title>
     <link rel="stylesheet" href="/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Raleway:wght@400;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 </head>
 <body>
-    <div class="stars"></div>
+    <div class="bg-overlay"></div>
+    <div class="spotlight spotlight-1"></div>
+    <div class="spotlight spotlight-2"></div>
     <div class="container">
         <div class="architecture-panel">
-            <h1>🏗️ Arquitectura Sabadell Fin-Quest</h1>
+            <h1>🏗️ Arquitectura - ¿Quién quiere ser Millonario?</h1>
             <div class="mermaid">
 graph TD
-    %% Estilos del Banco Sabadell
-    classDef sabadell fill:#009ee3,stroke:#fff,stroke-width:2px,color:#fff;
+    classDef gold fill:#FFD700,stroke:#FF8C00,stroke-width:2px,color:#1a0533;
     classDef cloudflare fill:#f38020,stroke:#fff,stroke-width:2px,color:#fff;
-    classDef db fill:#2c3e50,stroke:#009ee3,stroke-width:2px,color:#fff;
+    classDef db fill:#1a0533,stroke:#FFD700,stroke-width:2px,color:#FFD700;
 
-    User["👤 Cliente / Niño"] -->|HTTPS| CF["☁️ Cloudflare Network"]
-    CF -->|Routing| Worker["⚙️ Worker<br/>Hono.js"]
-    
-    subgraph "Sabadell Fin-Quest App"
-        Worker -->|Static Assets| Assets["📂 HTML/CSS<br/>Images"]
-        Worker -->|SQL Query| D1["🛢️ D1 Database<br/>Preguntas Quiz"]
-        Worker -->|RAG Context| KV["🗄️ KV Store<br/>Base Conocimiento"]
-        
-        KV -.->|Contexto| AI["🧠 Workers AI<br/>Llama-3 Model"]
-        Worker -->|Prompt + Contexto| AI
+    User["👤 Jugador"] -->|HTTPS + Turnstile| CF["☁️ Cloudflare Network"]
+    CF -->|Routing| Worker["⚙️ Worker millonario\\nHono.js"]
+
+    subgraph "¿Quién quiere ser Millonario? App"
+        Worker -->|Static Assets| Assets["📂 HTML/CSS\\nImágenes"]
+        Worker -->|SQL Query| D1["🛢️ D1 Database\\nPreguntas Quiz"]
+        Worker -->|RAG Context| KV["🗄️ KV Store\\nBase Conocimiento"]
+        Worker -->|Validación| TS["🛡️ Turnstile\\nBot Protection"]
+
+        KV -.->|Contexto| AI["🧠 Workers AI\\nLlama-3 Model"]
+        Worker -->|Prompt + Contexto| GW["🔀 AI Gateway\\nmillonario-gw"]
+        GW -->|Inferencia| AI
     end
 
-    class User sabadell;
-    class CF,Worker,AI cloudflare;
+    class User gold;
+    class CF,Worker,AI,GW cloudflare;
     class D1,KV db;
+    class TS gold;
             </div>
-            <a href="/?lang=${lang}" class="hex-btn btn-primary">← ${lang === 'es' ? 'Atrás' : lang === 'ca' ? 'Enrere' : 'Back'}</a>
+            <a href="/?lang=${lang}" class="millionaire-btn btn-primary">← ${lang === 'es' ? 'Atrás' : lang === 'ca' ? 'Enrere' : 'Back'}</a>
         </div>
     </div>
-    
+
     <!-- Made with love footer -->
     <footer class="cloudflare-footer">
         <span>Made with</span>
@@ -487,7 +690,7 @@ graph TD
         <span>by</span>
         <span class="cloudflare-text">☁️ Cloudflare</span>
     </footer>
-    
+
     <script>
         mermaid.initialize({ startOnLoad: true, theme: 'dark' });
         mermaid.contentLoaded();

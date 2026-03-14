@@ -5,6 +5,8 @@ dist/
 .env
 .env.local
 .env.*.local
+.dev.vars
+package-lock.json
 .DS_Store
 *.log
 npm-debug.log*
