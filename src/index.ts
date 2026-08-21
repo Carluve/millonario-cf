@@ -4,6 +4,7 @@ import { PLANS } from './monetization';
 import { MODELS, DEFAULT_MODEL, resolveModel, modelLabel, extractAnswer } from './models';
 import { buildSystemPrompt, normalizeLang, ERROR_MESSAGE } from './prompt';
 import { retrieveContext, embed } from './rag';
+import { withAiSearch, getAskPage, AI_SEARCH_ENDPOINT } from './aisearch';
 import { KNOWLEDGE_CHUNKS } from './knowledge';
 
 type Env = {
@@ -23,19 +24,19 @@ const app = new Hono<{ Bindings: Env }>();
 // Home page
 app.get('/', (c) => {
   const lang = c.req.query('lang') || 'es';
-  return c.html(getHomePage(lang));
+  return c.html(withAiSearch(getHomePage(lang), lang));
 });
 
 // Game page
 app.get('/game', (c) => {
   const lang = c.req.query('lang') || 'es';
-  return c.html(getGamePage(lang));
+  return c.html(withAiSearch(getGamePage(lang), lang));
 });
 
 // Instructions page
 app.get('/instructions', (c) => {
   const lang = c.req.query('lang') || 'es';
-  return c.html(getInstructionsPage(lang));
+  return c.html(withAiSearch(getInstructionsPage(lang), lang));
 });
 
 // Credits page
@@ -90,13 +91,24 @@ app.get('/credits', (c) => {
     </body>
     </html>
   `;
-  return c.html(html);
+  return c.html(withAiSearch(html, lang));
 });
 
 // Architecture page with Mermaid diagram
 app.get('/architecture', (c) => {
   const lang = c.req.query('lang') || 'es';
-  return c.html(getArchitecturePage(lang));
+  return c.html(withAiSearch(getArchitecturePage(lang), lang));
+});
+
+// Página dedicada de Cloudflare AI Search (componente chat-page)
+app.get('/ask', (c) => {
+  const lang = c.req.query('lang') || 'es';
+  return c.html(getAskPage(lang));
+});
+
+// Diagnóstico: a dónde apunta la integración de AI Search
+app.get('/api/ai-search-info', (c) => {
+  return c.json({ endpoint: AI_SEARCH_ENDPOINT, instance: 'millonario', source: 'r2://millonario-knowledge-docs' });
 });
 
 // API: Validate Turnstile token
@@ -417,7 +429,7 @@ app.get('/pricing', (c) => {
     </body>
     </html>
   `;
-  return c.html(html);
+  return c.html(withAiSearch(html, lang));
 });
 
 // Stripe Webhook

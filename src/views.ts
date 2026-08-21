@@ -7,6 +7,7 @@ export const getHomePage = (lang: string = 'es') => {
       instructions: 'INSTRUCCIONES',
       credits: 'CRÉDITOS',
       architecture: 'ARQUITECTURA',
+      aisearch: 'BUSCADOR IA',
       verifying: 'Verificando que eres humano...',
       startGame: 'COMENZAR'
     },
@@ -17,6 +18,7 @@ export const getHomePage = (lang: string = 'es') => {
       instructions: 'INSTRUCTIONS',
       credits: 'CREDITS',
       architecture: 'ARCHITECTURE',
+      aisearch: 'AI SEARCH',
       verifying: 'Verifying you are human...',
       startGame: 'START'
     },
@@ -27,6 +29,7 @@ export const getHomePage = (lang: string = 'es') => {
       instructions: 'INSTRUCCIONS',
       credits: 'CRÈDITS',
       architecture: 'ARQUITECTURA',
+      aisearch: 'CERCADOR IA',
       verifying: 'Verificant que ets humà...',
       startGame: 'COMENÇAR'
     }
@@ -79,6 +82,7 @@ export const getHomePage = (lang: string = 'es') => {
                 <a href="/instructions?lang=${lang}" class="millionaire-btn btn-secondary">${t.instructions}</a>
                 <a href="/credits?lang=${lang}" class="millionaire-btn btn-secondary">${t.credits}</a>
                 <a href="/architecture?lang=${lang}" class="millionaire-btn btn-secondary">${t.architecture}</a>
+                <a href="/ask?lang=${lang}" class="millionaire-btn btn-secondary">${t.aisearch}</a>
             </div>
         </div>
     </div>
@@ -843,14 +847,18 @@ graph TD
         VEC -->|2· top-4 filtrado por idioma| Worker
         Worker -.->|respaldo si Vectorize falla| KV["🗄️ KV Store\nfallback"]
 
-        Worker -->|3· prompt + contexto| GW["🔀 AI Gateway\nmillonario-gw · caché 300s"]
-        GW -->|4· inferencia| AI["🧠 Workers AI\nmodelo seleccionable"]
+        Worker -->|3a· caché ON| GW["🔀 AI Gateway\nmillonario-gw · caché 300s\nrespuesta entera"]
+        GW -->|inferencia| AI["🧠 Workers AI\nmodelo seleccionable"]
+        Worker -->|3b· caché OFF: directo| AI
         AI -->|SSE token a token| Worker
     end
 
+    CF -->|snippets embebidos| AS["🔎 AI Search gestionado\ninstancia millonario"]
+    AS -->|indexa solo| R2["🪣 R2\nmillonario-knowledge-docs\n48 documentos"]
+
     class User gold;
-    class CF,Worker,AI,GW,EMB cloudflare;
-    class D1,KV,VEC db;
+    class CF,Worker,AI,GW,EMB,AS cloudflare;
+    class D1,KV,VEC,R2 db;
     class TS gold;
             </div>
 
@@ -861,6 +869,7 @@ graph TD
                     <li><strong>Streaming.</strong> ${lang === 'en' ? 'Tokens are painted as they arrive over SSE, so you see time-to-first-token, not just the total.' : lang === 'ca' ? 'Els tokens es pinten a mesura que arriben per SSE, així es veu el temps fins al primer token, no només el total.' : 'Los tokens se pintan según llegan por SSE, así se ve el tiempo hasta el primer token, no solo el total.'}</li>
                     <li><strong>${lang === 'en' ? 'Cache versus streaming' : lang === 'ca' ? 'Cau contra streaming' : 'Caché contra streaming'}.</strong> ${lang === 'en' ? 'The two pull against each other, and the toggle in the chat shows it. Cache on: the call goes through the AI Gateway, which must hold the whole answer to store it, so there is no streaming — but ask the same question twice and the second reply returns in tens of milliseconds instead of seconds. Cache off: the Worker calls the model directly and the first token lands in around 700 ms.' : lang === 'ca' ? 'Els dos tiren en direccions oposades, i l\'interruptor del xat ho ensenya. Amb cau: la crida passa per l\'AI Gateway, que ha d\'acumular la resposta sencera per desar-la, així que no hi ha streaming — però repeteix la pregunta i la segona resposta torna en desenes de mil·lisegons. Sense cau: el Worker crida el model directament i el primer token arriba cap als 700 ms.' : 'Los dos tiran en direcciones opuestas, y el interruptor del chat lo enseña. Con caché: la llamada pasa por el AI Gateway, que necesita acumular la respuesta entera para guardarla, así que no hay streaming — pero repite la pregunta y la segunda respuesta vuelve en decenas de milisegundos en vez de segundos. Sin caché: el Worker llama al modelo directamente y el primer token llega sobre los 700 ms.'}</li>
                     <li><strong>${lang === 'en' ? 'Model switching' : lang === 'ca' ? 'Canvi de model' : 'Cambio de modelo'}.</strong> ${lang === 'en' ? 'The selector swaps the model live across four vendors. The server validates it against an allow-list.' : lang === 'ca' ? 'El selector canvia el model en calent entre quatre proveïdors. El servidor el valida contra una llista blanca.' : 'El selector cambia el modelo en caliente entre cuatro proveedores. El servidor lo valida contra una lista blanca.'}</li>
+                    <li><strong>${lang === 'en' ? 'Hand-built RAG versus managed product' : lang === 'ca' ? 'RAG fet a mà contra producte gestionat' : 'RAG a mano contra producto gestionado'}.</strong> ${lang === 'en' ? 'Two assistants run side by side on purpose. The one on the left of the game is ours: we wrote the embedding, retrieval and prompt code. The one on the right is Cloudflare AI Search, which indexes an R2 bucket on its own and serves chat and search with no retrieval code of ours. Same corpus, same question — compare the answers and the effort each one cost.' : lang === 'ca' ? 'Dos assistents conviuen a propòsit. El de l\'esquerra del joc és el nostre: hi hem escrit el codi d\'embeddings, recuperació i prompt. El de la dreta és Cloudflare AI Search, que indexa un bucket R2 pel seu compte i serveix xat i cerca sense codi de recuperació nostre. Mateix corpus, mateixa pregunta: compara les respostes i l\'esforç que ha costat cadascuna.' : 'Dos asistentes conviven a propósito. El de la izquierda del juego es el nuestro: hemos escrito el código de embeddings, recuperación y prompt. El de la derecha es Cloudflare AI Search, que indexa un bucket R2 por su cuenta y sirve chat y búsqueda sin código de recuperación nuestro. Mismo corpus, misma pregunta: compara las respuestas y el esfuerzo que ha costado cada una.'}</li>
                 </ol>
             </div>
 

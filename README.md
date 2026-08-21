@@ -51,6 +51,42 @@ repartidos en 2 ms tras 6,4 s de espera; sin él, 64 eventos repartidos en 3,5 s
 > Sin `no-transform`, Cloudflare comprime la respuesta y para comprimirla la
 > acumula, con lo que los tokens dejan de llegar repartidos.
 
+## Cloudflare AI Search (producto gestionado)
+
+Además del RAG propio sobre Vectorize, el sitio embebe **Cloudflare AI Search**.
+Los dos conviven a propósito: uno lo hemos escrito nosotros, el otro lo resuelve
+el producto. Mismo corpus, mismas preguntas, esfuerzos muy distintos.
+
+| | Asistente del juego | Cloudflare AI Search |
+|---|---|---|
+| Recuperación | Código nuestro: embeddings bge-m3 + Vectorize | Gestionada por el producto |
+| Fuente | 48 fragmentos en `src/knowledge.ts` | 48 documentos en R2 `millonario-knowledge-docs` |
+| Interfaz | Widget propio (HTML/CSS/JS a mano) | Web Components oficiales |
+| Dónde | Burbuja izquierda en `/game` | Burbuja derecha en todo el sitio y `/ask` |
+
+Instancia: `millonario` (tipo `r2`, embeddings `@cf/baai/bge-m3`, generación
+`@cf/meta/llama-3.3-70b-instruct-fp8-fast`, a través del gateway `millonario-gw`).
+
+Los componentes se cargan desde el endpoint público de la instancia y llaman a
+`POST /search` y `POST /chat/completions` sobre esa misma base. Ojo: la
+documentación pública menciona un endpoint `/ask` que **no existe** en el
+endpoint desplegado; las rutas reales se leen en el propio bundle.
+
+```html
+<script type="module"
+  src="https://<PUBLIC_ENDPOINT_ID>.search.ai.cloudflare.com/assets/v0.0.40/search-snippet.es.js"></script>
+
+<chat-bubble-snippet api-url="https://<PUBLIC_ENDPOINT_ID>.search.ai.cloudflare.com" theme="dark"></chat-bubble-snippet>
+<chat-page-snippet   api-url="https://<PUBLIC_ENDPOINT_ID>.search.ai.cloudflare.com" theme="dark"></chat-page-snippet>
+```
+
+La inyección se hace en un solo punto del router (`withAiSearch` en
+`src/aisearch.ts`), no en cada vista.
+
+El `system_prompt_ai_search` de la instancia lleva la regla de idioma escrita en
+los tres idiomas. Sin ella el modelo respondía en español a preguntas en inglés,
+arrastrado por el idioma dominante del corpus.
+
 ## Cargar el corpus del RAG
 
 ```bash
@@ -70,7 +106,9 @@ coincide, para no dejar una escritura abierta en una URL pública.
 |---|---|
 | **Workers** | Runtime principal (Hono.js, TypeScript) |
 | **D1** | Base de datos SQL con preguntas del quiz en ES/EN/CA |
-| **Vectorize** | Índice semántico del corpus de educación financiera (RAG real) |
+| **Vectorize** | Índice semántico del corpus de educación financiera (RAG a mano) |
+| **AI Search** | RAG gestionado sobre R2, con chat page y chat bubble embebidos |
+| **R2** | `millonario-knowledge-docs`: fuente que indexa AI Search |
 | **KV** | Respaldo de contexto si Vectorize no responde |
 | **Workers AI** | Asistente financiero, modelo seleccionable en la UI |
 | **AI Gateway** | Caché y observabilidad de llamadas a la IA (`millonario-gw`) |

@@ -1000,7 +1000,8 @@ body::after {
 
 .chat-fab {
   position: fixed;
-  bottom: 68px; right: 16px;
+  /* A la izquierda: abajo-derecha la ocupa la burbuja de Cloudflare AI Search. */
+  bottom: 68px; left: 16px;
   width: 52px; height: 52px;
   background: var(--px-purple);
   border: none;
@@ -1053,7 +1054,7 @@ body::after {
 
 .chat-panel {
   position: fixed;
-  bottom: 132px; right: 16px;
+  bottom: 132px; left: 16px;
   width: 340px;
   max-width: calc(100vw - 28px);
   height: 460px;
@@ -1372,7 +1373,7 @@ body::after {
   .panel { padding: 20px 16px; }
 
   .chat-fab { bottom: 64px; right: 10px; }
-  .chat-panel { bottom: 120px; right: 6px; left: 6px; width: auto; height: 50vh; }
+  .chat-panel { bottom: 120px; left: 6px; right: 6px; width: auto; height: 50vh; }
 }
 
 @media (max-width: 480px) {
@@ -1486,3 +1487,56 @@ body::after {
 }
 
 .chat-cache-toggle input { accent-color: var(--px-gold); cursor: pointer; }
+
+/* ============================================================
+   Cloudflare AI Search — página /ask y tema de los componentes
+   ============================================================ */
+
+.ask-panel { max-width: 900px; }
+
+.ask-intro,
+.ask-compare {
+  color: var(--px-white);
+  line-height: 1.7;
+  text-align: left;
+  margin: 0 auto 18px;
+  max-width: 760px;
+}
+
+.ask-intro strong { color: var(--px-gold); }
+
+.ask-compare {
+  color: var(--px-silver);
+  font-size: 0.85em;
+  margin-top: 18px;
+}
+
+.ask-chat {
+  height: min(560px, 65vh);
+  margin: 0 auto;
+  border: 3px solid var(--px-gold3);
+  background: var(--px-navy);
+  overflow: hidden;
+}
+
+.ask-chat chat-page-snippet { display: block; height: 100%; }
+
+/* Los componentes exponen ~75 variables CSS; ajustamos las que definen la
+   identidad visual para que no desentonen con el pixel art del juego. */
+chat-page-snippet,
+chat-bubble-snippet {
+  --search-snippet-font-family: 'VT323', monospace;
+  --search-snippet-font-size-base: 1.05rem;
+  --search-snippet-primary-color: var(--cf-orange);
+  --search-snippet-background: var(--px-navy);
+  --search-snippet-border-color: var(--px-gold3);
+  --search-snippet-border-radius: 0;
+  --search-snippet-border-radius-sm: 0;
+  --search-snippet-assistant-message-bg: var(--px-blue);
+  --search-snippet-assistant-message-text: var(--px-white);
+  --chat-bubble-button-radius: 0;
+  --chat-bubble-button-size: 52px;
+  --chat-bubble-button-bottom: 68px;
+  --chat-bubble-button-right: 16px;
+  --chat-bubble-button-z-index: 250;
+}
