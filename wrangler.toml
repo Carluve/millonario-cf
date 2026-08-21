@@ -4,6 +4,7 @@
 # ============================================================
 
 name                = "millonario"
+account_id          = "39f8ea10b94ad38470fc3c20c260efdc"
 main                = "src/index.ts"
 compatibility_date  = "2026-02-03"
 compatibility_flags = ["nodejs_compat"]
@@ -33,3 +34,8 @@ AI_GATEWAY_ID = "millonario-gw"
 # ---- Static Assets -----------------------------------------
 [assets]
 directory = "public"
+
+# ---- Vectorize (RAG del asistente) -------------------------
+[[vectorize]]
+binding    = "VECTORIZE"
+index_name = "millonario-knowledge"

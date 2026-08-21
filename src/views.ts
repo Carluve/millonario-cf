@@ -7,6 +7,7 @@ export const getHomePage = (lang: string = 'es') => {
       instructions: 'INSTRUCCIONES',
       credits: 'CRÉDITOS',
       architecture: 'ARQUITECTURA',
+      aisearch: 'BUSCADOR IA',
       verifying: 'Verificando que eres humano...',
       startGame: 'COMENZAR'
     },
@@ -17,6 +18,7 @@ export const getHomePage = (lang: string = 'es') => {
       instructions: 'INSTRUCTIONS',
       credits: 'CREDITS',
       architecture: 'ARCHITECTURE',
+      aisearch: 'AI SEARCH',
       verifying: 'Verifying you are human...',
       startGame: 'START'
     },
@@ -27,6 +29,7 @@ export const getHomePage = (lang: string = 'es') => {
       instructions: 'INSTRUCCIONS',
       credits: 'CRÈDITS',
       architecture: 'ARQUITECTURA',
+      aisearch: 'CERCADOR IA',
       verifying: 'Verificant que ets humà...',
       startGame: 'COMENÇAR'
     }
@@ -79,6 +82,7 @@ export const getHomePage = (lang: string = 'es') => {
                 <a href="/instructions?lang=${lang}" class="millionaire-btn btn-secondary">${t.instructions}</a>
                 <a href="/credits?lang=${lang}" class="millionaire-btn btn-secondary">${t.credits}</a>
                 <a href="/architecture?lang=${lang}" class="millionaire-btn btn-secondary">${t.architecture}</a>
+                <a href="/ask?lang=${lang}" class="millionaire-btn btn-secondary">${t.aisearch}</a>
             </div>
         </div>
     </div>
@@ -229,6 +233,15 @@ export const getGamePage = (lang: string = 'es') => {
             </div>
         </div>
 
+        <div class="chat-meta">
+            <label class="chat-meta-label" for="chat-model">${lang === 'en' ? 'Model' : 'Model'}</label>
+            <select id="chat-model" class="chat-model-select" title="${lang === 'es' ? 'Cambia el modelo en caliente' : lang === 'ca' ? 'Canvia el model en calent' : 'Switch model on the fly'}"></select>
+            <label class="chat-cache-toggle" title="${lang === 'es' ? 'Con caché la respuesta llega entera (y repetida vuelve en ~40 ms). Sin caché, se escribe token a token.' : lang === 'ca' ? 'Amb cau la resposta arriba sencera (i repetida torna en ~40 ms). Sense cau, s\'escriu token a token.' : 'With cache the answer arrives whole (and a repeat returns in ~40 ms). Without cache, it types out token by token.'}">
+                <input type="checkbox" id="chat-cache"> ${lang === 'en' ? 'Gateway cache' : lang === 'ca' ? 'Cau gateway' : 'Caché gateway'}
+            </label>
+            <span id="chat-metrics" class="chat-metrics"></span>
+        </div>
+
         <div class="chat-input-container">
             <textarea id="chat-input" placeholder="${t.askPlaceholder}" rows="2"></textarea>
             <button id="chat-send" class="chat-send-btn">
@@ -291,6 +304,78 @@ export const getGamePage = (lang: string = 'es') => {
 
         chatSend.addEventListener('click', sendMessage);
 
+        const chatModel = document.getElementById('chat-model');
+        const chatMetrics = document.getElementById('chat-metrics');
+        const chatCache = document.getElementById('chat-cache');
+
+        // Por debajo de este umbral es imposible que un modelo de 70B haya
+        // generado los tokens: la respuesta viene de la cache del AI Gateway.
+        const CACHE_MS = 200;
+
+        const FALLBACK_TEXT = '${lang === 'es' ? 'Lo siento, no pude procesar tu pregunta.' : lang === 'ca' ? 'Ho sento, no he pogut processar la teva pregunta.' : 'Sorry, I could not process your question.'}';
+        const CONN_ERROR = '${lang === 'es' ? 'Error de conexión. Intenta de nuevo.' : lang === 'ca' ? 'Error de connexió. Torna-ho a provar.' : 'Connection error. Try again.'}';
+
+        // Carga el catalogo de modelos permitido por el servidor.
+        (async function loadModels() {
+            try {
+                const res = await fetch('/api/models');
+                const data = await res.json();
+                chatModel.innerHTML = '';
+                data.models.forEach(function (m) {
+                    const opt = document.createElement('option');
+                    opt.value = m.id;
+                    opt.textContent = m.label + ' · ' + m.vendor;
+                    opt.title = m.note;
+                    if (m.id === data.default) opt.selected = true;
+                    chatModel.appendChild(opt);
+                });
+            } catch (e) {
+                chatModel.style.display = 'none';
+            }
+        })();
+
+        function renderMetrics(meta) {
+            // Por debajo del umbral no ha habido generación: solo la caché del
+            // gateway puede devolver un 70B en esos tiempos.
+            const cached = meta.gateway && meta.total_ms < CACHE_MS;
+            const bits = [];
+            bits.push('<b>' + escapeHtml(meta.model_label) + '</b>');
+            if (cached) {
+                bits.push('<span class="metric-cache">' + meta.total_ms + ' ms · ${lang === 'es' ? 'caché AI Gateway' : lang === 'ca' ? 'cau AI Gateway' : 'AI Gateway cache'}</span>');
+            } else {
+                if (meta.gateway) {
+                    bits.push(meta.total_ms + ' ms ${lang === 'en' ? 'via gateway' : lang === 'ca' ? 'via gateway' : 'vía gateway'}');
+                } else {
+                    bits.push(meta.ttft_ms + ' ms ${lang === 'en' ? 'to first token' : lang === 'ca' ? 'al primer token' : 'al primer token'}');
+                    bits.push(meta.total_ms + ' ms total');
+                }
+            }
+            if (meta.rag_source === 'vectorize') {
+                bits.push('<span class="metric-rag">RAG · ' + meta.rag_matches + ' ${lang === 'en' ? 'chunks' : 'fragmentos'}</span>');
+            } else if (meta.rag_source === 'kv') {
+                bits.push('<span class="metric-rag">KV fallback</span>');
+            }
+            chatMetrics.innerHTML = bits.join(' · ');
+        }
+
+        function createAiBubble() {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'chat-message ai-message';
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.textContent = '🧠';
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble';
+            const p = document.createElement('p');
+            p.className = 'streaming';
+            bubble.appendChild(p);
+            msgDiv.appendChild(avatar);
+            msgDiv.appendChild(bubble);
+            chatMessages.appendChild(msgDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            return p;
+        }
+
         async function sendMessage() {
             const message = chatInput.value.trim();
             if (!message) return;
@@ -299,40 +384,129 @@ export const getGamePage = (lang: string = 'es') => {
             chatInput.value = '';
             chatInput.disabled = true;
             chatSend.disabled = true;
+            chatMetrics.innerHTML = '';
 
             const thinkingId = addThinkingIndicator();
 
-            const questionContext = currentQuestion ?
-                \`Pregunta actual del quiz: "\${currentQuestion.question}"\\nOpciones: A) \${currentQuestion.option_a}, B) \${currentQuestion.option_b}, C) \${currentQuestion.option_c}, D) \${currentQuestion.option_d}\` :
-                '';
+            const questionContext = currentQuestion
+                ? 'Pregunta actual del quiz: "' + currentQuestion.question + '"\\nOpciones: A) ' + currentQuestion.option_a + ', B) ' + currentQuestion.option_b + ', C) ' + currentQuestion.option_c + ', D) ' + currentQuestion.option_d
+                : '';
 
             chatHistory.push({ role: 'user', content: message });
 
+            let paragraph = null;
+            let answer = '';
+
+            const payload = {
+                question: message,
+                lang: currentLang,
+                model: chatModel.value || undefined,
+                questionContext: questionContext,
+                chatHistory: chatHistory.slice(-6)
+            };
+
+            // Con la caché activada usamos el camino JSON, que sí pasa por el AI
+            // Gateway. No se puede tener las dos cosas: el gateway acumula la
+            // respuesta entera para poder cachearla, así que no hay streaming.
+            if (chatCache.checked) {
+                try {
+                    const res = await fetch('/api/ask-ai', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json();
+                    removeThinkingIndicator(thinkingId);
+                    const text = data.answer || FALLBACK_TEXT;
+                    addMessageToUI(text, 'ai');
+                    if (!data.error) {
+                        chatHistory.push({ role: 'assistant', content: text });
+                        renderMetrics({
+                            model_label: data.model_label,
+                            total_ms: data.latency_ms,
+                            ttft_ms: data.latency_ms,
+                            gateway: true,
+                            rag_source: data.rag_source,
+                            rag_matches: data.rag_matches
+                        });
+                    }
+                } catch (e) {
+                    removeThinkingIndicator(thinkingId);
+                    addMessageToUI(CONN_ERROR, 'ai', 'error');
+                }
+                chatInput.disabled = false;
+                chatSend.disabled = false;
+                chatInput.focus();
+                return;
+            }
+
             try {
-                const response = await fetch('/api/ask-ai', {
+                const response = await fetch('/api/ask-ai/stream', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        question: message,
-                        lang: currentLang,
-                        questionContext: questionContext,
-                        chatHistory: chatHistory.slice(-6)
-                    })
+                    body: JSON.stringify(payload)
                 });
 
-                const data = await response.json();
-                removeThinkingIndicator(thinkingId);
+                if (!response.ok || !response.body) throw new Error('stream unavailable');
 
-                if (data.error && data.upgrade_needed) {
-                    addMessageToUI(data.error, 'ai', 'upgrade');
-                } else {
-                    const answer = data.answer || '${lang === 'es' ? 'Lo siento, no pude procesar tu pregunta.' : lang === 'ca' ? 'Ho sento, no he pogut processar la teva pregunta.' : 'Sorry, I could not process your question.'}';
-                    addMessageToUI(answer, 'ai');
+                removeThinkingIndicator(thinkingId);
+                paragraph = createAiBubble();
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = '';
+
+                while (true) {
+                    const step = await reader.read();
+                    if (step.done) break;
+                    buffer += decoder.decode(step.value, { stream: true });
+
+                    const events = buffer.split('\\n\\n');
+                    buffer = events.pop();
+
+                    for (let i = 0; i < events.length; i++) {
+                        const line = events[i].trim();
+                        if (line.indexOf('data:') !== 0) continue;
+                        const payload = line.slice(5).trim();
+                        if (payload === '[DONE]' || !payload) continue;
+
+                        let obj;
+                        try { obj = JSON.parse(payload); } catch (e) { continue; }
+
+                        if (obj.__meta) { renderMetrics(obj.__meta); continue; }
+
+                        // Llama manda el token en .response; los compatibles con
+                        // OpenAI (gpt-oss, qwen) en choices[0].delta.content.
+                        var token = '';
+                        if (typeof obj.response === 'string') token = obj.response;
+                        else if (obj.choices && obj.choices[0] && obj.choices[0].delta && typeof obj.choices[0].delta.content === 'string') token = obj.choices[0].delta.content;
+
+                        if (token) {
+                            // Algunos modelos abren con saltos de línea sueltos.
+                            if (!answer) token = token.replace(/^\\s+/, '');
+                            answer += token;
+                            // textContent, no innerHTML: la salida del modelo no se interpreta como HTML.
+                            paragraph.textContent = answer;
+                            chatMessages.scrollTop = chatMessages.scrollHeight;
+                        }
+                    }
+                }
+
+                if (paragraph) paragraph.classList.remove('streaming');
+
+                if (answer) {
                     chatHistory.push({ role: 'assistant', content: answer });
+                } else if (paragraph) {
+                    paragraph.textContent = FALLBACK_TEXT;
                 }
             } catch (error) {
                 removeThinkingIndicator(thinkingId);
-                addMessageToUI('${lang === 'es' ? 'Error de conexión. Intenta de nuevo.' : lang === 'ca' ? 'Error de connexió. Torna-ho a provar.' : 'Connection error. Try again.'}', 'ai', 'error');
+                if (paragraph) {
+                    paragraph.classList.remove('streaming');
+                    if (!answer) paragraph.textContent = CONN_ERROR;
+                } else {
+                    addMessageToUI(CONN_ERROR, 'ai', 'error');
+                }
             }
 
             chatInput.disabled = false;
@@ -352,7 +526,7 @@ export const getGamePage = (lang: string = 'es') => {
             } else {
                 msgDiv.innerHTML = \`
                     <div class="message-avatar">🧠</div>
-                    <div class="message-bubble"><p>\${text}</p></div>
+                    <div class="message-bubble"><p>\${escapeHtml(text)}</p></div>
                 \`;
             }
 
@@ -661,24 +835,44 @@ graph TD
     classDef db fill:#1a0533,stroke:#FFD700,stroke-width:2px,color:#FFD700;
 
     User["👤 Jugador"] -->|HTTPS + Turnstile| CF["☁️ Cloudflare Network"]
-    CF -->|Routing| Worker["⚙️ Worker millonario\\nHono.js"]
+    CF -->|Routing| Worker["⚙️ Worker millonario\nHono.js"]
 
     subgraph "¿Quién quiere ser Millonario? App"
-        Worker -->|Static Assets| Assets["📂 HTML/CSS\\nImágenes"]
-        Worker -->|SQL Query| D1["🛢️ D1 Database\\nPreguntas Quiz"]
-        Worker -->|RAG Context| KV["🗄️ KV Store\\nBase Conocimiento"]
-        Worker -->|Validación| TS["🛡️ Turnstile\\nBot Protection"]
+        Worker -->|Static Assets| Assets["📂 HTML/CSS\nImágenes"]
+        Worker -->|SQL Query| D1["🛢️ D1 Database\nPreguntas Quiz"]
+        Worker -->|Validación| TS["🛡️ Turnstile\nBot Protection"]
 
-        KV -.->|Contexto| AI["🧠 Workers AI\\nLlama-3 Model"]
-        Worker -->|Prompt + Contexto| GW["🔀 AI Gateway\\nmillonario-gw"]
-        GW -->|Inferencia| AI
+        Worker -->|1· embedding de la pregunta| EMB["🔢 bge-m3\nmultilingüe ES/EN/CA"]
+        EMB -->|vector 1024d| VEC["🧭 Vectorize\nmillonario-knowledge\n48 fragmentos"]
+        VEC -->|2· top-4 filtrado por idioma| Worker
+        Worker -.->|respaldo si Vectorize falla| KV["🗄️ KV Store\nfallback"]
+
+        Worker -->|3a· caché ON| GW["🔀 AI Gateway\nmillonario-gw · caché 300s\nrespuesta entera"]
+        GW -->|inferencia| AI["🧠 Workers AI\nmodelo seleccionable"]
+        Worker -->|3b· caché OFF: directo| AI
+        AI -->|SSE token a token| Worker
     end
 
+    CF -->|snippets embebidos| AS["🔎 AI Search gestionado\ninstancia millonario"]
+    AS -->|indexa solo| R2["🪣 R2\nmillonario-knowledge-docs\n48 documentos"]
+
     class User gold;
-    class CF,Worker,AI,GW cloudflare;
-    class D1,KV db;
+    class CF,Worker,AI,GW,EMB,AS cloudflare;
+    class D1,KV,VEC,R2 db;
     class TS gold;
             </div>
+
+            <div class="arch-notes">
+                <h2>${lang === 'en' ? 'What to watch in the demo' : lang === 'ca' ? 'Què mirar a la demo' : 'Qué mirar en la demo'}</h2>
+                <ol>
+                    <li><strong>${lang === 'en' ? 'Real retrieval' : lang === 'ca' ? 'Recuperació real' : 'Recuperación real'}.</strong> ${lang === 'en' ? 'The question is embedded with bge-m3 and matched against 48 chunks in Vectorize, filtered by language. The metrics bar shows how many chunks fed the answer.' : lang === 'ca' ? 'La pregunta es converteix en vector amb bge-m3 i es compara amb 48 fragments a Vectorize, filtrats per idioma. La barra de mètriques mostra quants fragments han alimentat la resposta.' : 'La pregunta se convierte en vector con bge-m3 y se compara con 48 fragmentos en Vectorize, filtrados por idioma. La barra de métricas indica cuántos fragmentos alimentaron la respuesta.'}</li>
+                    <li><strong>Streaming.</strong> ${lang === 'en' ? 'Tokens are painted as they arrive over SSE, so you see time-to-first-token, not just the total.' : lang === 'ca' ? 'Els tokens es pinten a mesura que arriben per SSE, així es veu el temps fins al primer token, no només el total.' : 'Los tokens se pintan según llegan por SSE, así se ve el tiempo hasta el primer token, no solo el total.'}</li>
+                    <li><strong>${lang === 'en' ? 'Cache versus streaming' : lang === 'ca' ? 'Cau contra streaming' : 'Caché contra streaming'}.</strong> ${lang === 'en' ? 'The two pull against each other, and the toggle in the chat shows it. Cache on: the call goes through the AI Gateway, which must hold the whole answer to store it, so there is no streaming — but ask the same question twice and the second reply returns in tens of milliseconds instead of seconds. Cache off: the Worker calls the model directly and the first token lands in around 700 ms.' : lang === 'ca' ? 'Els dos tiren en direccions oposades, i l\'interruptor del xat ho ensenya. Amb cau: la crida passa per l\'AI Gateway, que ha d\'acumular la resposta sencera per desar-la, així que no hi ha streaming — però repeteix la pregunta i la segona resposta torna en desenes de mil·lisegons. Sense cau: el Worker crida el model directament i el primer token arriba cap als 700 ms.' : 'Los dos tiran en direcciones opuestas, y el interruptor del chat lo enseña. Con caché: la llamada pasa por el AI Gateway, que necesita acumular la respuesta entera para guardarla, así que no hay streaming — pero repite la pregunta y la segunda respuesta vuelve en decenas de milisegundos en vez de segundos. Sin caché: el Worker llama al modelo directamente y el primer token llega sobre los 700 ms.'}</li>
+                    <li><strong>${lang === 'en' ? 'Model switching' : lang === 'ca' ? 'Canvi de model' : 'Cambio de modelo'}.</strong> ${lang === 'en' ? 'The selector swaps the model live across four vendors. The server validates it against an allow-list.' : lang === 'ca' ? 'El selector canvia el model en calent entre quatre proveïdors. El servidor el valida contra una llista blanca.' : 'El selector cambia el modelo en caliente entre cuatro proveedores. El servidor lo valida contra una lista blanca.'}</li>
+                    <li><strong>${lang === 'en' ? 'Hand-built RAG versus managed product' : lang === 'ca' ? 'RAG fet a mà contra producte gestionat' : 'RAG a mano contra producto gestionado'}.</strong> ${lang === 'en' ? 'Two assistants run side by side on purpose. The one on the left of the game is ours: we wrote the embedding, retrieval and prompt code. The one on the right is Cloudflare AI Search, which indexes an R2 bucket on its own and serves chat and search with no retrieval code of ours. Same corpus, same question — compare the answers and the effort each one cost.' : lang === 'ca' ? 'Dos assistents conviuen a propòsit. El de l\'esquerra del joc és el nostre: hi hem escrit el codi d\'embeddings, recuperació i prompt. El de la dreta és Cloudflare AI Search, que indexa un bucket R2 pel seu compte i serveix xat i cerca sense codi de recuperació nostre. Mateix corpus, mateixa pregunta: compara les respostes i l\'esforç que ha costat cadascuna.' : 'Dos asistentes conviven a propósito. El de la izquierda del juego es el nuestro: hemos escrito el código de embeddings, recuperación y prompt. El de la derecha es Cloudflare AI Search, que indexa un bucket R2 por su cuenta y sirve chat y búsqueda sin código de recuperación nuestro. Mismo corpus, misma pregunta: compara las respuestas y el esfuerzo que ha costado cada una.'}</li>
+                </ol>
+            </div>
+
             <a href="/?lang=${lang}" class="millionaire-btn btn-primary">← ${lang === 'es' ? 'Atrás' : lang === 'ca' ? 'Enrere' : 'Back'}</a>
         </div>
     </div>

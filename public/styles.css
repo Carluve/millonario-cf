@@ -1000,7 +1000,8 @@ body::after {
 
 .chat-fab {
   position: fixed;
-  bottom: 68px; right: 16px;
+  /* A la izquierda: abajo-derecha la ocupa la burbuja de Cloudflare AI Search. */
+  bottom: 68px; left: 16px;
   width: 52px; height: 52px;
   background: var(--px-purple);
   border: none;
@@ -1053,7 +1054,7 @@ body::after {
 
 .chat-panel {
   position: fixed;
-  bottom: 132px; right: 16px;
+  bottom: 132px; left: 16px;
   width: 340px;
   max-width: calc(100vw - 28px);
   height: 460px;
@@ -1372,7 +1373,7 @@ body::after {
   .panel { padding: 20px 16px; }
 
   .chat-fab { bottom: 64px; right: 10px; }
-  .chat-panel { bottom: 120px; right: 6px; left: 6px; width: auto; height: 50vh; }
+  .chat-panel { bottom: 120px; left: 6px; right: 6px; width: auto; height: 50vh; }
 }
 
 @media (max-width: 480px) {
@@ -1383,4 +1384,220 @@ body::after {
   .question-panel { padding: 20px 16px; }
   .question-panel h2 { font-size: 1.25rem; }
   .millionaire-btn { font-size: .62rem; padding: 14px 16px; }
+}
+
+/* ============================================================
+   Barra de demo del chat: selector de modelo + métricas en vivo
+   ============================================================ */
+
+.chat-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-top: 2px solid var(--px-blue);
+  background: rgba(10, 10, 46, 0.85);
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.chat-meta-label {
+  color: var(--px-silver);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.chat-model-select {
+  flex: 1 1 150px;
+  min-width: 0;
+  padding: 4px 6px;
+  background: var(--px-black);
+  color: var(--px-gold);
+  border: 2px solid var(--px-gold3);
+  border-radius: 0;
+  font-family: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.chat-model-select:focus {
+  outline: none;
+  border-color: var(--px-gold);
+}
+
+.chat-metrics {
+  flex: 1 1 100%;
+  color: var(--px-silver);
+  font-variant-numeric: tabular-nums;
+  min-height: 1.2em;
+}
+
+.chat-metrics b { color: var(--px-white); }
+
+.metric-cache {
+  color: var(--px-cyan);
+  font-weight: 700;
+}
+
+.metric-rag { color: var(--px-green); }
+
+/* Cursor parpadeante mientras llegan tokens */
+.message-bubble p.streaming::after {
+  content: '▋';
+  margin-left: 2px;
+  color: var(--px-gold);
+  animation: px-caret 1s steps(2, start) infinite;
+}
+
+@keyframes px-caret {
+  0%, 50%   { opacity: 1; }
+  50.1%, 100% { opacity: 0; }
+}
+
+/* Notas didácticas de la página de arquitectura */
+.arch-notes {
+  margin: 28px auto 0;
+  max-width: 900px;
+  text-align: left;
+  color: var(--px-white);
+}
+
+.arch-notes h2 {
+  color: var(--px-gold);
+  font-size: 1rem;
+  margin-bottom: 14px;
+}
+
+.arch-notes ol {
+  padding-left: 1.2em;
+  line-height: 1.7;
+}
+
+.arch-notes li { margin-bottom: 10px; }
+.arch-notes strong { color: var(--px-gold2); }
+
+.chat-cache-toggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--px-silver);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.chat-cache-toggle input { accent-color: var(--px-gold); cursor: pointer; }
+
+/* ============================================================
+   Cloudflare AI Search — página /ask y tema de los componentes
+
+   La paleta se declara ENTERA y de forma explícita. No se usa el
+   atributo theme="dark" de los componentes porque sus colores oscuros
+   solo existen dentro de @media (prefers-color-scheme: dark): en un
+   equipo con el sistema en modo claro el componente se queda a medio
+   pintar (cabeceras y barra lateral en blanco sobre fondo oscuro).
+   Ver también public/aisearch-theme.js.
+   ============================================================ */
+
+chat-page-snippet,
+chat-bubble-snippet {
+  /* Tipografía */
+  --search-snippet-font-family: 'VT323', 'Courier New', monospace;
+  --search-snippet-font-size-base: 1.15rem;
+  --search-snippet-font-size-sm: 1rem;
+  --search-snippet-font-size-lg: 1.3rem;
+  --search-snippet-font-size-xl: 1.5rem;
+  --search-snippet-line-height: 1.5;
+
+  /* Superficies */
+  --search-snippet-background: var(--px-navy);
+  --search-snippet-surface: var(--px-blue);
+  --search-snippet-hover-background: var(--px-purple);
+  --search-snippet-hover: var(--px-purple);
+
+  /* Texto */
+  --search-snippet-text-color: var(--px-white);
+  --search-snippet-text-secondary: var(--px-silver);
+  --search-snippet-text-description: var(--px-silver);
+
+  /* Acento: naranja Cloudflare, que es de quien es el producto */
+  --search-snippet-primary-color: var(--cf-orange);
+  --search-snippet-primary-hover: var(--px-gold2);
+  --search-snippet-focus-ring: rgba(255, 215, 0, .45);
+
+  /* Bordes: dorados y sin redondeos */
+  --search-snippet-border-color: var(--px-gold3);
+  --search-snippet-border-width: 2px;
+  --search-snippet-border-radius: 0;
+  --search-snippet-border-radius-sm: 0;
+  --search-snippet-button-min-border-radius: 0;
+
+  /* Mensajes */
+  --search-snippet-user-message-bg: var(--px-purple);
+  --search-snippet-user-message-text: var(--px-white);
+  --search-snippet-assistant-message-bg: var(--px-blue);
+  --search-snippet-assistant-message-text: var(--px-white);
+  --search-snippet-system-message-bg: var(--px-navy);
+  --search-snippet-system-message-text: var(--px-gold);
+
+  /* Estados */
+  --search-snippet-error-color: var(--px-red);
+  --search-snippet-error-background: #3a0d0d;
+  --search-snippet-success-color: var(--px-green);
+  --search-snippet-success-background: #0d2a12;
+  --search-snippet-warning-color: var(--px-gold);
+  --search-snippet-warning-background: #33290a;
+
+  /* Botón flotante, alineado con el FAB propio del juego */
+  --chat-bubble-button-size: 52px;
+  --chat-bubble-button-radius: 0;
+  --chat-bubble-button-icon-size: 26px;
+  --chat-bubble-button-icon-color: var(--px-gold);
+  --chat-bubble-button-bottom: 68px;
+  --chat-bubble-button-right: 16px;
+  --chat-bubble-button-z-index: 250;
+}
+
+/* ---- Página /ask ---- */
+
+.ask-panel {
+  max-width: 1040px;
+  /* El pie del sitio es fijo: sin este hueco tapa el botón de volver. */
+  margin-bottom: 72px;
+}
+
+.ask-intro,
+.ask-compare {
+  color: var(--px-white);
+  line-height: 1.7;
+  text-align: left;
+  margin: 0 auto 14px;
+  max-width: 820px;
+}
+
+.ask-intro strong { color: var(--px-gold); }
+
+.ask-compare {
+  color: var(--px-silver);
+  font-size: .85em;
+  margin-top: 16px;
+}
+
+.ask-chat {
+  height: clamp(300px, 46vh, 460px);
+  margin: 0 auto;
+  border: 3px solid var(--px-gold3);
+  box-shadow: 0 0 0 3px var(--px-navy);
+  background: var(--px-navy);
+  overflow: hidden;
+}
+
+.ask-chat chat-page-snippet {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (max-width: 720px) {
+  .ask-chat { height: 70vh; }
 }

@@ -1,13 +1,22 @@
 import { Hono } from 'hono';
 import { getHomePage, getGamePage, getInstructionsPage, getArchitecturePage } from './views';
-import { checkAiHelpLimit, getUpgradeMessage, PLANS } from './monetization';
+import { PLANS } from './monetization';
+import { MODELS, DEFAULT_MODEL, resolveModel, modelLabel, extractAnswer } from './models';
+import { buildSystemPrompt, normalizeLang, ERROR_MESSAGE } from './prompt';
+import { retrieveContext, embed } from './rag';
+import { withAiSearch, getAskPage, AI_SEARCH_ENDPOINT } from './aisearch';
+import { KNOWLEDGE_CHUNKS } from './knowledge';
 
 type Env = {
   DB: D1Database;
   KNOWLEDGE: KVNamespace;
   AI: Ai;
+  // Opcional a propósito: si el binding no está, rag.ts cae a KV y la demo sigue viva.
+  VECTORIZE?: VectorizeIndex;
   AI_GATEWAY_ID?: string;
   TURNSTILE_SECRET: string;
+  // Si no está definido, la ruta de carga del RAG responde 404.
+  SEED_KEY?: string;
 };
 
 const app = new Hono<{ Bindings: Env }>();
@@ -15,19 +24,19 @@ const app = new Hono<{ Bindings: Env }>();
 // Home page
 app.get('/', (c) => {
   const lang = c.req.query('lang') || 'es';
-  return c.html(getHomePage(lang));
+  return c.html(withAiSearch(getHomePage(lang), lang));
 });
 
 // Game page
 app.get('/game', (c) => {
   const lang = c.req.query('lang') || 'es';
-  return c.html(getGamePage(lang));
+  return c.html(withAiSearch(getGamePage(lang), lang));
 });
 
 // Instructions page
 app.get('/instructions', (c) => {
   const lang = c.req.query('lang') || 'es';
-  return c.html(getInstructionsPage(lang));
+  return c.html(withAiSearch(getInstructionsPage(lang), lang));
 });
 
 // Credits page
@@ -36,17 +45,17 @@ app.get('/credits', (c) => {
   const creditsContent = {
     es: {
       title: 'Créditos',
-      text: '<p><strong>¿Quién quiere ser Millonario?</strong> - Edición Educación Financiera</p><p>Desarrollado con Cloudflare Workers, D1, KV, Workers AI, AI Gateway y Hono.js</p><p>Protegido con Cloudflare Turnstile</p>',
+      text: '<p><strong>¿Quién quiere ser Millonario?</strong> - Edición Educación Financiera</p><p>Desarrollado con Cloudflare Workers, D1, KV, Vectorize, Workers AI, AI Gateway y Hono.js</p><p>Protegido con Cloudflare Turnstile</p>',
       back: 'Atrás'
     },
     en: {
       title: 'Credits',
-      text: '<p><strong>Who Wants to Be a Millionaire?</strong> - Financial Education Edition</p><p>Built with Cloudflare Workers, D1, KV, Workers AI, AI Gateway and Hono.js</p><p>Protected with Cloudflare Turnstile</p>',
+      text: '<p><strong>Who Wants to Be a Millionaire?</strong> - Financial Education Edition</p><p>Built with Cloudflare Workers, D1, KV, Vectorize, Workers AI, AI Gateway and Hono.js</p><p>Protected with Cloudflare Turnstile</p>',
       back: 'Back'
     },
     ca: {
       title: 'Crèdits',
-      text: '<p><strong>Qui vol ser Milionari?</strong> - Edició Educació Financera</p><p>Desenvolupat amb Cloudflare Workers, D1, KV, Workers AI, AI Gateway i Hono.js</p><p>Protegit amb Cloudflare Turnstile</p>',
+      text: '<p><strong>Qui vol ser Milionari?</strong> - Edició Educació Financera</p><p>Desenvolupat amb Cloudflare Workers, D1, KV, Vectorize, Workers AI, AI Gateway i Hono.js</p><p>Protegit amb Cloudflare Turnstile</p>',
       back: 'Enrere'
     }
   };
@@ -82,13 +91,24 @@ app.get('/credits', (c) => {
     </body>
     </html>
   `;
-  return c.html(html);
+  return c.html(withAiSearch(html, lang));
 });
 
 // Architecture page with Mermaid diagram
 app.get('/architecture', (c) => {
   const lang = c.req.query('lang') || 'es';
-  return c.html(getArchitecturePage(lang));
+  return c.html(withAiSearch(getArchitecturePage(lang), lang));
+});
+
+// Página dedicada de Cloudflare AI Search (componente chat-page)
+app.get('/ask', (c) => {
+  const lang = c.req.query('lang') || 'es';
+  return c.html(getAskPage(lang));
+});
+
+// Diagnóstico: a dónde apunta la integración de AI Search
+app.get('/api/ai-search-info', (c) => {
+  return c.json({ endpoint: AI_SEARCH_ENDPOINT, instance: 'millonario', source: 'r2://millonario-knowledge-docs' });
 });
 
 // API: Validate Turnstile token
@@ -148,120 +168,147 @@ app.get('/api/question', async (c) => {
   }
 });
 
-// API: Ask AI (Millonario Assistant) with AI Gateway
-app.post('/api/ask-ai', async (c) => {
-  const body = await c.req.json();
-  const { question, lang, email, plan = 'free', questionContext = '', chatHistory = [] } = body;
+// API: catálogo de modelos para el selector del chat
+app.get('/api/models', (c) => {
+  return c.json({ models: MODELS, default: DEFAULT_MODEL });
+});
 
-  if (!question || !lang) {
+interface AskBody {
+  question?: string;
+  lang?: string;
+  questionContext?: string;
+  chatHistory?: Array<{ role: string; content: string }>;
+  model?: string;
+}
+
+/** Monta los mensajes y resuelve el modelo. Compartido por el camino JSON y el de streaming. */
+async function prepareCall(c: { env: Env }, body: AskBody) {
+  const lang = normalizeLang(body.lang);
+  const model = resolveModel(body.model);
+  const question = String(body.question ?? '');
+
+  const rag = await retrieveContext(c.env, lang, question);
+  const systemPrompt = buildSystemPrompt(lang, rag.text, String(body.questionContext ?? ''));
+
+  const messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [
+    { role: 'system', content: systemPrompt }
+  ];
+
+  for (const msg of (body.chatHistory ?? []).slice(-6)) {
+    messages.push({
+      role: msg.role === 'assistant' ? 'assistant' : 'user',
+      content: String(msg.content ?? '')
+    });
+  }
+  messages.push({ role: 'user', content: question });
+
+  return { lang, model, messages, rag };
+}
+
+const GATEWAY = { id: 'millonario-gw', skipCache: false, cacheTtl: 300 };
+
+// API: Ask AI — respuesta JSON de una pieza (respaldo si el streaming da guerra)
+app.post('/api/ask-ai', async (c) => {
+  const body = (await c.req.json()) as AskBody;
+
+  if (!body.question || !body.lang) {
     return c.json({ error: 'Missing question or lang' }, 400);
   }
 
-  // Check limits based on plan
-  if (!checkAiHelpLimit({ plan, aiHelpUsedToday: 0, questionsAnsweredToday: 0 })) {
-    const upgradeMsg = getUpgradeMessage('free', lang);
-    return c.json({
-      error: upgradeMsg,
-      upgrade_needed: true,
-      plan_required: 'pro'
-    }, 402);
-  }
+  const lang = normalizeLang(body.lang);
 
   try {
-    // Get context from KV
-    let knowledgeContext = await c.env.KNOWLEDGE.get(`context_${lang}`);
-    if (!knowledgeContext) {
-      knowledgeContext = 'Financial education context about banking, savings, and investments.';
-    }
+    const { model, messages, rag } = await prepareCall(c, body);
+    const started = Date.now();
 
-    const languageMap: Record<string, string> = { es: 'Spanish', en: 'English', ca: 'Catalan' };
-    const targetLanguage = languageMap[lang] || 'Spanish';
-
-    const systemPrompt = `Eres el Asistente del programa ¿Quién quiere ser Millonario? (edición educación financiera).
-Eres como un profesor que ayuda al concursante a razonar, pero NUNCA revelas la respuesta.
-
-REGLAS ABSOLUTAS — NUNCA las incumplas:
-1. JAMÁS digas cuál es la opción correcta (ni A, ni B, ni C, ni D).
-2. JAMÁS digas frases como "la respuesta es...", "es correcto que...", "efectivamente la opción..." o similares.
-3. JAMÁS confirmes ni descartes ninguna opción concreta del quiz.
-4. Si el usuario te pregunta directamente "¿cuál es la respuesta?" o "dime la respuesta", responde con humor pero sin ceder: diles que eso arruinaría la gracia del juego.
-5. Si detectas que el usuario intenta que confirmes una opción de forma indirecta ("¿es verdad que el IBAN es...?"), no lo confirmes ni lo niegues respecto al quiz.
-
-LO QUE SÍ PUEDES HACER:
-- Explicar el concepto financiero general que rodea la pregunta (sin mencionar las opciones).
-- Dar pistas sobre cómo razonar o qué criterio usar para elegir bien.
-- Usar analogías, ejemplos y metáforas que ayuden a entender el tema.
-- Animar al concursante con el espíritu del programa de TV.
-- Respuestas concisas, máximo 120 palabras.
-- Responde siempre en ${targetLanguage}.
-
-BASE DE CONOCIMIENTO:
-${knowledgeContext}
-
-${questionContext ? `PREGUNTA ACTUAL DEL QUIZ:\n${questionContext}\n\nAyuda al concursante a entender el CONCEPTO que hay detrás, pero bajo ningún concepto le digas cuál de las opciones es la correcta.` : ''}`;
-
-    const messages: Array<{ role: string; content: string }> = [
-      { role: 'system', content: systemPrompt }
-    ];
-
-    if (chatHistory && chatHistory.length > 0) {
-      const recentHistory = chatHistory.slice(-6);
-      recentHistory.forEach((msg: { role: string; content: string }) => {
-        messages.push({
-          role: msg.role === 'assistant' ? 'assistant' : 'user',
-          content: msg.content
-        });
-      });
-    }
-
-    messages.push({ role: 'user', content: question });
-
-    // Call Workers AI with AI Gateway millonario-gw
     const aiResponse = await c.env.AI.run(
-      '@cf/meta/llama-3.1-8b-instruct' as Parameters<Ai['run']>[0],
-      {
-        messages: messages as Array<{ role: 'system' | 'user' | 'assistant'; content: string }>,
-        max_tokens: 300,
-        temperature: 0.7
-      } as never,
-      {
-        gateway: {
-          id: 'millonario-gw',
-          skipCache: false,
-          cacheTtl: 300
-        }
-      }
-    ) as { response?: string } | string;
+      model as Parameters<Ai['run']>[0],
+      { messages, max_tokens: 300, temperature: 0.7 } as never,
+      { gateway: GATEWAY }
+    );
 
-    const answer = (typeof aiResponse === 'object' && 'response' in aiResponse)
-      ? (aiResponse.response || 'No response generated')
-      : String(aiResponse);
-
-    // Log usage analytics
-    if (email && plan !== 'free') {
-      await c.env.DB.prepare(
-        'INSERT INTO usage_analytics (event_type, event_data) VALUES (?, ?)'
-      ).bind('ai_help_used', JSON.stringify({ email, plan, question: question.substring(0, 50) })).run();
-    }
+    const answer = extractAnswer(aiResponse) || ERROR_MESSAGE[lang];
 
     return c.json({
-      answer: answer,
-      confidence: 'high',
-      plan: plan,
-      model: 'llama-3.1-8b-instruct',
+      answer,
+      // Antes este campo estaba hardcodeado y mentía sobre el modelo en uso.
+      model,
+      model_label: modelLabel(model),
+      latency_ms: Date.now() - started,
+      gateway: true,
+      rag_source: rag.source,
+      rag_matches: rag.matches,
       ai_gateway: c.env.AI_GATEWAY_ID || 'millonario-gw'
     });
   } catch (error) {
     console.error('AI Error:', error);
-    const errorMessages: Record<string, string> = {
-      es: 'Lo siento, no pude procesar tu pregunta. Intenta preguntar sobre banca, ahorro o inversiones.',
-      en: 'Sorry, I could not process your question. Try asking about banking, savings, or investments.',
-      ca: 'Ho sento, no he pogut processar la teva pregunta. Prova a preguntar sobre banca, estalvi o inversions.'
-    };
-    return c.json({
-      answer: errorMessages[lang] || errorMessages.es,
-      error: true
-    }, 500);
+    return c.json({ answer: ERROR_MESSAGE[lang], error: true }, 500);
+  }
+});
+
+// API: Ask AI en streaming (SSE). Los tokens se pintan según llegan.
+app.post('/api/ask-ai/stream', async (c) => {
+  const body = (await c.req.json()) as AskBody;
+
+  if (!body.question || !body.lang) {
+    return c.json({ error: 'Missing question or lang' }, 400);
+  }
+
+  const lang = normalizeLang(body.lang);
+
+  try {
+    const { model, messages, rag } = await prepareCall(c, body);
+    const started = Date.now();
+
+    // Sin gateway a propósito. Medido en producción: con AI Gateway el stream
+    // llega entero de golpe (75 eventos repartidos en 2 ms tras 6,4 s de espera),
+    // porque el gateway acumula la respuesta para poder cachearla. Sin él, el
+    // primer token llega a los ~720 ms y los tokens se reparten de verdad.
+    // La caché se demuestra en /api/ask-ai, que sí pasa por el gateway.
+    const upstream = (await c.env.AI.run(
+      model as Parameters<Ai['run']>[0],
+      { messages, max_tokens: 300, temperature: 0.7, stream: true } as never
+    )) as ReadableStream;
+
+    const encoder = new TextEncoder();
+    let firstTokenMs = 0;
+
+    // Reenviamos el stream tal cual y, al cerrar, añadimos un evento __meta con
+    // las métricas medidas en el servidor (el panel de la demo las pinta).
+    const meter = new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        if (firstTokenMs === 0) firstTokenMs = Date.now() - started;
+        controller.enqueue(chunk);
+      },
+      flush(controller) {
+        const meta = {
+          __meta: {
+            model,
+            model_label: modelLabel(model),
+            ttft_ms: firstTokenMs,
+            total_ms: Date.now() - started,
+            gateway: false,
+            rag_source: rag.source,
+            rag_matches: rag.matches
+          }
+        };
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify(meta)}\n\n`));
+      }
+    });
+
+    return new Response(upstream.pipeThrough(meter), {
+      headers: {
+        'content-type': 'text/event-stream; charset=utf-8',
+        // no-transform es imprescindible: sin él, Cloudflare comprime la
+        // respuesta y para comprimirla la acumula, con lo que los tokens
+        // dejan de llegar repartidos y el streaming se pierde.
+        'cache-control': 'no-cache, no-transform',
+        'x-model': model
+      }
+    });
+  } catch (error) {
+    console.error('AI stream error:', error);
+    return c.json({ answer: ERROR_MESSAGE[lang], error: true }, 500);
   }
 });
 
@@ -302,6 +349,43 @@ app.post('/api/init-knowledge', async (c) => {
     return c.json({ error: 'Failed to initialize knowledge base' }, 500);
   }
 });
+
+// API: cargar el corpus en Vectorize.
+//
+// Ruta de administración: exige la cabecera x-seed-key con el valor del secreto
+// SEED_KEY. Si el secreto no está configurado la ruta ni existe (404), para no
+// dejar una escritura abierta en una URL pública.
+app.post('/api/admin/seed-rag', async (c) => {
+  const expected = c.env.SEED_KEY;
+  if (!expected) return c.notFound();
+  if (c.req.header('x-seed-key') !== expected) return c.notFound();
+  if (!c.env.VECTORIZE) return c.json({ error: 'Vectorize binding no disponible' }, 500);
+
+  const BATCH = 8;
+  let upserted = 0;
+
+  try {
+    for (let i = 0; i < KNOWLEDGE_CHUNKS.length; i += BATCH) {
+      const batch = KNOWLEDGE_CHUNKS.slice(i, i + BATCH);
+      const vectors = await Promise.all(
+        batch.map(async (chunk) => ({
+          id: `${chunk.lang}:${chunk.topic}`,
+          values: await embed(c.env.AI, chunk.text),
+          metadata: { lang: chunk.lang, topic: chunk.topic, text: chunk.text }
+        }))
+      );
+      await c.env.VECTORIZE.upsert(vectors);
+      upserted += vectors.length;
+    }
+    return c.json({ success: true, upserted });
+  } catch (error) {
+    console.error('Seed error:', error);
+    return c.json({ error: String(error), upserted }, 500);
+  }
+});
+
+// El favicon daba 404 en todas las páginas; reutilizamos el logo del juego.
+app.get('/favicon.ico', (c) => c.redirect('/logo.svg', 302));
 
 // Health check
 app.get('/health', (c) => {
@@ -348,7 +432,7 @@ app.get('/pricing', (c) => {
     </body>
     </html>
   `;
-  return c.html(html);
+  return c.html(withAiSearch(html, lang));
 });
 
 // Stripe Webhook
