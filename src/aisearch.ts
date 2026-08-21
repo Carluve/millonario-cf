@@ -61,7 +61,8 @@ function strings(lang: string): Strings {
 
 /** Etiqueta <script> que carga los componentes. Va en el <head>. */
 export function aiSearchScript(): string {
-  return `<script type="module" src="${SNIPPET_SRC}"></script>`;
+  return `<script type="module" src="${SNIPPET_SRC}"></script>
+  <script type="module" src="/aisearch-theme.js"></script>`;
 }
 
 /** Burbuja flotante. Va antes de </body>. */
@@ -70,7 +71,6 @@ export function aiSearchBubble(lang: string): string {
   return `<chat-bubble-snippet
     api-url="${AI_SEARCH_ENDPOINT}"
     placeholder="${t.placeholder}"
-    theme="dark"
     max-results="6"
   ></chat-bubble-snippet>`;
 }
@@ -117,7 +117,6 @@ export function getAskPage(lang: string): string {
         <chat-page-snippet
           api-url="${AI_SEARCH_ENDPOINT}"
           placeholder="${t.placeholder}"
-          theme="dark"
           max-results="6"
         ></chat-page-snippet>
       </div>

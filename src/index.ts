@@ -384,6 +384,9 @@ app.post('/api/admin/seed-rag', async (c) => {
   }
 });
 
+// El favicon daba 404 en todas las páginas; reutilizamos el logo del juego.
+app.get('/favicon.ico', (c) => c.redirect('/logo.svg', 302));
+
 // Health check
 app.get('/health', (c) => {
   return c.json({ status: 'ok', service: 'millonario', timestamp: new Date().toISOString() });
